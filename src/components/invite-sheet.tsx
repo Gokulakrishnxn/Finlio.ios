@@ -10,7 +10,7 @@ import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
 import { givenName, type InviteDraft } from '@/lib/invite';
 import { shareInvite } from '@/lib/share-invite';
-import { smsLink, whatsAppLink } from '@/lib/upi';
+import { smsLink, whatsAppLink } from '@/lib/pay-links';
 
 /** The invite as a note, so the wording is visible before it’s sent. */
 export function InviteNote({ message }: { message: string }) {

@@ -99,14 +99,12 @@ export function draftInvite(input: {
   };
 }
 
-/** Asks someone to pay their share, with a UPI link when the user has set a UPI ID. */
+/** Asks someone to pay their share. */
 export function paymentRequest(input: {
   fromName: string;
   toName: string;
   billName: string;
   amount: string;
-  upiId?: string;
-  upiLink?: string;
 }): string {
   const to = givenName(input.toName);
   const from = senderName(input.fromName);
@@ -114,9 +112,6 @@ export function paymentRequest(input: {
   return [
     to ? `Hey ${to} —` : 'Hey —',
     `Your share${bill ? ` for ${bill}` : ''} comes to ${input.amount}.`,
-    input.upiId
-      ? `You can pay me on UPI at ${input.upiId}${input.upiLink ? `, or tap: ${input.upiLink}` : '.'}`
-      : null,
     'Thanks!',
     from ? `— ${from}` : null,
   ]

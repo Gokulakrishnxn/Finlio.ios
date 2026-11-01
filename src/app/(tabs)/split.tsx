@@ -30,7 +30,7 @@ const newBill = () => router.push('/split/new');
 
 /**
  * Split home: where the user stands overall, the payments to make or collect
- * (pay with UPI or send a request), their bills, and recent activity.
+ * (pay with Google Pay or send a request), their bills, and recent activity.
  */
 export default function SplitScreen() {
   const theme = useTheme();
@@ -145,9 +145,20 @@ export default function SplitScreen() {
 
           {activity.length ? (
             <>
-              <ThemedText type="headline" accessibilityRole="header" style={styles.listTitle}>
-                Recent activity
-              </ThemedText>
+              <View style={styles.listHeader}>
+                <ThemedText type="headline" accessibilityRole="header">
+                  Recent activity
+                </ThemedText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Show all activity"
+                  onPress={() => router.push('/split/activity')}
+                  hitSlop={12}>
+                  <ThemedText type="smallBold" style={{ color: theme.tint }}>
+                    Show all
+                  </ThemedText>
+                </Pressable>
+              </View>
               {activity.map(({ group, expense }) => (
                 <ActivityCard
                   key={expense.id}
@@ -286,7 +297,7 @@ function EmptyState() {
   const steps: [string, string][] = [
     ['👥', 'Add friends from your contacts, or invite them on WhatsApp or SMS'],
     ['🧾', 'Log who paid for what. Finlio works out who owes whom'],
-    ['⚡', 'Pay back with Google Pay, PhonePe, Paytm or any UPI app'],
+    ['⚡', 'Pay back with Google Pay, then mark it paid'],
   ];
   return (
     <Section>
@@ -364,7 +375,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: Spacing.two,
   },
-  listTitle: { paddingTop: Spacing.two },
   bill: {
     flexDirection: 'row',
     alignItems: 'center',

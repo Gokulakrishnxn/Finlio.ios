@@ -77,6 +77,7 @@ async function updateGroup(id: string, change: (group: SplitGroup) => SplitGroup
 export async function createGroup(input: {
   name: string;
   kind: GroupKind;
+  purpose?: string;
   myName: string;
   friends: SplitPerson[];
 }): Promise<string> {
@@ -97,6 +98,7 @@ export async function createGroup(input: {
     id: newId(),
     name: cleanName(input.name),
     kind: input.kind,
+    ...(cleanName(input.purpose ?? '') ? { purpose: cleanName(input.purpose ?? '') } : {}),
     members,
     expenses: [],
     settlements: [],
@@ -156,14 +158,6 @@ export async function deleteSplitExpense(groupId: string, expenseId: string): Pr
   await updateGroup(groupId, (g) => ({
     ...g,
     expenses: g.expenses.filter((e) => e.id !== expenseId),
-  }));
-}
-
-/** Saves a member's UPI ID for paying them next time. */
-export async function setMemberUpi(groupId: string, memberId: string, upi: string): Promise<void> {
-  await updateGroup(groupId, (g) => ({
-    ...g,
-    members: g.members.map((m) => (m.id === memberId ? { ...m, upi: upi.trim() } : m)),
   }));
 }
 

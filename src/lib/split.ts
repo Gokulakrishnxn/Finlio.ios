@@ -10,8 +10,6 @@ export type Member = {
   phone?: string;
   /** When the user last shared an invite for this person. */
   invitedAt?: string;
-  /** Their UPI ID, so the user can pay them from a UPI app. */
-  upi?: string;
 };
 
 /** Someone to put on a bill: a typed name, or a person picked from contacts. */
@@ -60,8 +58,8 @@ export type SplitExpense = {
   date: string; // ISO 8601
 };
 
-/** How a repayment was made: a UPI app opened from Finlio, or cash and anything else. */
-export type PaymentMethod = 'gpay' | 'phonepe' | 'paytm' | 'upi' | 'cash';
+/** How a repayment was made: Google Pay opened from Finlio, or cash and anything else. */
+export type PaymentMethod = 'gpay' | 'cash';
 
 /** A repayment the user confirmed: `from` paid `to`. */
 export type Settlement = {
@@ -77,6 +75,8 @@ export type SplitGroup = {
   id: string;
   name: string;
   kind: GroupKind;
+  /** What the bill is for in the user's own words, shown instead of the kind's label. */
+  purpose?: string;
   members: Member[];
   expenses: SplitExpense[];
   settlements: Settlement[];
@@ -199,4 +199,19 @@ export function myTransfers(groups: SplitGroup[]): MyTransfer[] {
     }
   }
   return mine.sort((a, b) => b.amount - a.amount);
+}
+
+// Checked in order; the first match picks the bill's emoji.
+const KIND_WORDS: [RegExp, GroupKind][] = [
+  [/trip|travel|tour|holiday|vacation|flight|goa|manali|road|beach|trek/, 'trip'],
+  [/flat|rent|home|house|room|pg|hostel|grocer|electric|wifi|maid/, 'home'],
+  [/couple|date|us two|anniversary/, 'couple'],
+  [/dinner|lunch|breakfast|brunch|food|cafe|restaurant|drinks|pizza|biryani/, 'dining'],
+  [/party|birthday|bday|wedding|event|concert|festival|match|club|gift/, 'event'],
+];
+
+/** Picks the closest kind for a purpose the user typed, for the bill's emoji. */
+export function kindFor(purpose: string): GroupKind {
+  const text = purpose.toLowerCase();
+  return KIND_WORDS.find(([pattern]) => pattern.test(text))?.[1] ?? 'other';
 }

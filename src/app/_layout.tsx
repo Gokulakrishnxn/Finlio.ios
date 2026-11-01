@@ -3,6 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { ConfirmHost } from '@/components/confirm-host';
 import { UndoToast } from '@/components/undo-toast';
 import { useAccount } from '@/data/account-store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -34,6 +35,7 @@ export default function RootLayout() {
             <Stack.Screen name="categories" options={{ presentation: 'modal' }} />
             <Stack.Screen name="category-editor" options={{ presentation: 'modal' }} />
             <Stack.Screen name="split/[id]" />
+            <Stack.Screen name="split/activity" />
             <Stack.Screen name="split/new" options={{ presentation: 'modal' }} />
             <Stack.Screen name="split/expense" options={{ presentation: 'modal' }} />
           </Stack.Protected>
@@ -43,6 +45,7 @@ export default function RootLayout() {
           <Stack.Screen name="currency" options={{ presentation: 'modal' }} />
         </Stack>
         <UndoToast />
+        <ConfirmHost />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

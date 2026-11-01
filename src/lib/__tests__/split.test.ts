@@ -4,6 +4,7 @@ import {
   balances,
   groupTotal,
   isSettled,
+  kindFor,
   myTransfers,
   settleUp,
   splitEqually,
@@ -112,5 +113,15 @@ describe('myTransfers', () => {
     expect(mine.every((t) => t.owedToMe === (t.to === 'me'))).toBe(true);
     expect(mine.map((t) => t.amount)).toEqual([...mine.map((t) => t.amount)].sort((a, b) => b - a));
     expect(mine.length).toBeGreaterThan(0);
+  });
+});
+
+describe('kindFor', () => {
+  test('matches common purposes, falls back to other', () => {
+    expect(kindFor('Goa trip')).toBe('trip');
+    expect(kindFor('Flat rent')).toBe('home');
+    expect(kindFor('Friday dinner')).toBe('dining');
+    expect(kindFor('Riya’s birthday party')).toBe('event');
+    expect(kindFor('Cricket kit')).toBe('other');
   });
 });

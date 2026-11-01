@@ -25,10 +25,9 @@ import { draftInvite } from '@/lib/invite';
 import { shareInvite } from '@/lib/share-invite';
 import {
   cleanName,
-  groupKinds,
+  kindFor,
   memberColors,
   uniquePeople,
-  type GroupKind,
   type Member,
   type SplitPerson,
 } from '@/lib/split';
@@ -46,7 +45,8 @@ export default function NewSplitScreen() {
   const [name, setName] = useState('');
   const [friend, setFriend] = useState('');
   const [friends, setFriends] = useState<SplitPerson[]>([]);
-  const [kind, setKind] = useState<GroupKind>('trip');
+  // In the user's own words; the bill's emoji is picked from it.
+  const [purpose, setPurpose] = useState('');
   const [saving, setSaving] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
@@ -120,7 +120,8 @@ export default function NewSplitScreen() {
     try {
       const id = await createGroup({
         name,
-        kind,
+        kind: kindFor(purpose || name),
+        purpose,
         myName: meName,
         friends,
       });
@@ -310,31 +311,23 @@ export default function NewSplitScreen() {
             </View>
 
             <ThemedText type="headline">What’s it for?</ThemedText>
-            <View style={styles.kinds}>
-              {(Object.keys(groupKinds) as GroupKind[]).map((k) => {
-                const selected = k === kind;
-                return (
-                  <Pressable
-                    key={k}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => setKind(k)}
-                    style={[
-                      styles.kindChip,
-                      {
-                        backgroundColor: selected ? theme.text : theme.backgroundElement,
-                      },
-                    ]}>
-                    <ThemedText style={styles.kindEmoji}>{groupKinds[k].emoji}</ThemedText>
-                    <ThemedText
-                      type="smallBold"
-                      style={{ color: selected ? theme.background : theme.text }}>
-                      {groupKinds[k].label}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <TextInput
+              value={purpose}
+              onChangeText={setPurpose}
+              placeholder="e.g. Goa trip, flat rent, birthday party"
+              placeholderTextColor={theme.textSecondary}
+              accessibilityLabel="What it’s for"
+              autoCapitalize="sentences"
+              maxLength={40}
+              returnKeyType="done"
+              style={[
+                styles.input,
+                {
+                  color: theme.text,
+                  borderColor: theme.separator,
+                },
+              ]}
+            />
 
             <View style={styles.inviteBlock}>
               <ThemedText type="headline">Invite</ThemedText>
@@ -492,16 +485,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   clusterItem: { marginHorizontal: -4, marginVertical: -6 },
-  kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  kindChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: MinTouch,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.pill,
-  },
-  kindEmoji: { fontSize: 18, lineHeight: 24 },
   inviteBlock: { gap: Spacing.two },
   share: {
     minHeight: MinTouch,

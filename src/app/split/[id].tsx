@@ -4,6 +4,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddFromContacts, ContactPicker } from '@/components/contact-picker';
+import { GPayLogo } from '@/components/gpay-logo';
 import { Icon, type IconName } from '@/components/icon';
 import { InviteSheet } from '@/components/invite-sheet';
 import { PaySheet, type PayRequest } from '@/components/pay-sheet';
@@ -35,15 +36,12 @@ import {
   type Member,
   type PaymentMethod,
 } from '@/lib/split';
-import { upiApps } from '@/lib/upi';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/split'));
 const nameOf = (m: Member | undefined) => (m ? (m.me ? 'You' : m.name) : 'Someone');
 const INK = '#0B0B0F';
 const methodLabel = (method?: PaymentMethod) =>
-  !method || method === 'cash'
-    ? 'Cash / other'
-    : (upiApps.find((a) => a.id === method)?.label ?? 'UPI');
+  method === 'gpay' ? 'Google Pay' : method === 'cash' ? 'Cash / other' : 'Paid';
 
 /** One split bill: where everyone stands, how to settle, people and expenses. */
 export default function SplitGroupScreen() {
@@ -168,7 +166,7 @@ export default function SplitGroupScreen() {
             emoji={kind.emoji}
             color={groupColor(group)}
             name={group.name}
-            detail={`${kind.label} · ${group.members.length} people`}
+            detail={`${group.purpose ?? kind.label} · ${group.members.length} people`}
             total={money.format(total)}
             status={status}
             statusColor={mine > 0 ? Brand.positive : mine < 0 ? '#FF6B6F' : undefined}
@@ -289,7 +287,7 @@ export default function SplitGroupScreen() {
                   <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
                     {m.me
                       ? 'Bill owner'
-                      : [m.invitedAt ? 'Invited' : 'Not invited yet', m.phone, m.upi]
+                      : [m.invitedAt ? 'Invited' : 'Not invited yet', m.phone]
                           .filter(Boolean)
                           .join(' · ')}
                   </ThemedText>
@@ -407,16 +405,22 @@ export default function SplitGroupScreen() {
           <Section title="Payments">
             {group.settlements.map((s) => (
               <View key={s.id} style={styles.person}>
-                <View style={[styles.paidIcon, { backgroundColor: `${Brand.positive}26` }]}>
-                  <Icon
-                    name={{ ios: 'checkmark', android: 'check' }}
-                    size={14}
-                    color={Brand.positive}
-                  />
-                </View>
+                {s.method === 'gpay' ? (
+                  <View style={styles.paidLogo}>
+                    <GPayLogo height={12} />
+                  </View>
+                ) : (
+                  <View style={[styles.paidIcon, { backgroundColor: `${Brand.positive}26` }]}>
+                    <Icon
+                      name={{ ios: 'banknote', android: 'payments' }}
+                      size={14}
+                      color={Brand.positive}
+                    />
+                  </View>
+                )}
                 <View style={styles.flex}>
                   <ThemedText type="small" numberOfLines={1}>
-                    {nameOf(member(s.from))} paid {nameOf(member(s.to))}
+                    {nameOf(member(s.from))} paid {member(s.to)?.me ? 'you' : nameOf(member(s.to))}
                   </ThemedText>
                   <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
                     {methodLabel(s.method)} · {formatDay(s.date)}
@@ -652,6 +656,14 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
   },
   emptyEmoji: { fontSize: 32, lineHeight: 40 },
+  paidLogo: {
+    width: 56,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   paidIcon: {
     width: 32,
     height: 32,
