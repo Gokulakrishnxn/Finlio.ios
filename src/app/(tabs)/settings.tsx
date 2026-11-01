@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
+import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Avatar, pickProfilePhoto } from '@/components/avatar';
 import { Icon } from '@/components/icon';
@@ -9,27 +9,71 @@ import { Screen } from '@/components/screen';
 import { SettingsGroup, SettingsRow } from '@/components/settings-list';
 import { ThemedText } from '@/components/themed-text';
 import { Brand, MinTouch, Radius, Spacing } from '@/constants/theme';
-import { useAccount } from '@/data/account-store';
+import { setPreference, useAccount } from '@/data/account-store';
+import { useAuth } from '@/data/auth-store';
 import { currencyInfo } from '@/data/currencies';
 import { useGmail } from '@/data/gmail-store';
 import { useCategories } from '@/data/category-store';
+import { useExpenses } from '@/data/expenses-store';
 import { useTheme } from '@/hooks/use-theme';
+import { expensesCsv, exportFileName } from '@/lib/export';
+import { cloudConfigured } from '@/lib/supabase';
 import { formatDay, formatMoney } from '@/lib/format';
 import { PRO_PRICE_INR, TRIAL_DAYS, type SubscriptionStatus } from '@/lib/subscription';
 
+// Biometrics are a phone feature; the web has nothing to lock with.
+const lockLabel = Platform.select({
+  ios: 'Lock with Face ID',
+  android: 'Lock with fingerprint',
+  default: null,
+});
+
+/** Saves the CSV as a download on the web, or opens the share sheet on a phone. */
+async function shareCsv(csv: string) {
+  const name = exportFileName();
+  if (Platform.OS === 'web') {
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    URL.revokeObjectURL(url);
+    return;
+  }
+  if (Platform.OS === 'ios') {
+    // iOS shares a real file, so it can be saved to Files or opened in Numbers.
+    const file = new File(Paths.cache, name);
+    file.write(csv);
+    await Share.share({ url: file.uri, title: name });
+    return;
+  }
+  await Share.share({ title: name, message: csv });
+}
+
 export default function SettingsScreen() {
-  const [faceId, setFaceId] = useState(true);
-  const [alerts, setAlerts] = useState(true);
-  const [streakReminder, setStreakReminder] = useState(true);
   const gmail = useGmail();
-  const { currency } = useAccount();
+  const { currency, preferences } = useAccount();
   const currencyFlag = currencyInfo(currency)?.flag;
-  const categoryCount = useCategories().list.length;
+  const categories = useCategories();
+  const expenses = useExpenses();
+  const auth = useAuth();
+  const exportData = () =>
+    shareCsv(expensesCsv(expenses.items, (id) => categories.meta(id).label)).catch(() => {});
 
   return (
     <Screen title="Settings">
       <ProfileCard />
       <ProCard />
+
+      <SettingsGroup title="Account">
+        <SettingsRow
+          icon={{ ios: 'icloud.fill', android: 'cloud' }}
+          color={Brand.purple}
+          label="Cloud sync"
+          value={!cloudConfigured ? 'Coming soon' : (auth.email ?? 'Off')}
+          onPress={cloudConfigured ? () => router.push('/account') : undefined}
+        />
+      </SettingsGroup>
 
       <SettingsGroup title="Money">
         <SettingsRow
@@ -43,10 +87,15 @@ export default function SettingsScreen() {
           icon={{ ios: 'square.grid.2x2.fill', android: 'category' }}
           color="#F2A93B"
           label="Categories"
-          value={String(categoryCount)}
+          value={String(categories.list.length)}
           onPress={() => router.push('/categories')}
         />
-        <SettingsRow icon={{ ios: 'creditcard.fill', android: 'credit_card' }} color="#3E8BF5" label="Cards" />
+        <SettingsRow
+          icon={{ ios: 'creditcard.fill', android: 'credit_card' }}
+          color="#3E8BF5"
+          label="Cards"
+          value="Coming soon"
+        />
       </SettingsGroup>
 
       <SettingsGroup
@@ -69,23 +118,31 @@ export default function SettingsScreen() {
       </SettingsGroup>
 
       <SettingsGroup title="Security & Notifications">
-        <SettingsRow
-          icon={{ ios: 'faceid', android: 'fingerprint' }}
-          color="#14B8A6"
-          label="Lock with Face ID"
-          toggle={{ value: faceId, onChange: setFaceId }}
-        />
+        {lockLabel ? (
+          <SettingsRow
+            icon={{ ios: 'faceid', android: 'fingerprint' }}
+            color="#14B8A6"
+            label={lockLabel}
+            toggle={{ value: preferences.appLock, onChange: (v) => setPreference('appLock', v) }}
+          />
+        ) : null}
         <SettingsRow
           icon={{ ios: 'bell.fill', android: 'notifications' }}
           color="#E5484D"
           label="Spending alerts"
-          toggle={{ value: alerts, onChange: setAlerts }}
+          toggle={{
+            value: preferences.spendingAlerts,
+            onChange: (v) => setPreference('spendingAlerts', v),
+          }}
         />
         <SettingsRow
           icon={{ ios: 'flame.fill', android: 'local_fire_department' }}
           color={Brand.flame}
           label="Streak reminder"
-          toggle={{ value: streakReminder, onChange: setStreakReminder }}
+          toggle={{
+            value: preferences.streakReminder,
+            onChange: (v) => setPreference('streakReminder', v),
+          }}
         />
       </SettingsGroup>
 
@@ -93,8 +150,9 @@ export default function SettingsScreen() {
         <SettingsRow
           icon={{ ios: 'square.and.arrow.up', android: 'ios_share' }}
           color="#5E5CE6"
-          label="Export data"
-          value="CSV"
+          label="Export expenses"
+          value={expenses.ready ? `${expenses.items.length} as CSV` : 'CSV'}
+          onPress={expenses.items.length ? exportData : undefined}
         />
         <SettingsRow
           icon={{ ios: 'hand.raised.fill', android: 'privacy_tip' }}
@@ -106,7 +164,6 @@ export default function SettingsScreen() {
       </SettingsGroup>
 
       <SettingsGroup title="Support">
-        <SettingsRow icon={{ ios: 'star.fill', android: 'star' }} color="#F5B700" label="Rate Finlio" />
         <SettingsRow
           icon={{ ios: 'doc.text.fill', android: 'description' }}
           color="#8E8E93"
@@ -173,14 +230,24 @@ function ProfileCard() {
               { backgroundColor: isPro ? Brand.purple : theme.backgroundSelected },
             ]}>
             {isPro ? (
-              <Icon name={{ ios: 'crown.fill', android: 'workspace_premium' }} size={11} color={Brand.yellow} />
+              <Icon
+                name={{ ios: 'crown.fill', android: 'workspace_premium' }}
+                size={11}
+                color={Brand.yellow}
+              />
             ) : null}
-            <ThemedText type="caption" style={[styles.planText, { color: isPro ? '#FFFFFF' : theme.text }]}>
+            <ThemedText
+              type="caption"
+              style={[styles.planText, { color: isPro ? '#FFFFFF' : theme.text }]}>
               {planLabel(status)}
             </ThemedText>
           </View>
         </View>
-        <Icon name={{ ios: 'chevron.right', android: 'chevron_right' }} size={13} color={theme.textSecondary} />
+        <Icon
+          name={{ ios: 'chevron.right', android: 'chevron_right' }}
+          size={13}
+          color={theme.textSecondary}
+        />
       </Pressable>
     </View>
   );
@@ -240,7 +307,11 @@ function ProCard() {
       <View style={[styles.ring, styles.ringSmall]} />
 
       <View style={styles.proHeader}>
-        <Icon name={{ ios: 'crown.fill', android: 'workspace_premium' }} size={16} color={Brand.yellow} />
+        <Icon
+          name={{ ios: 'crown.fill', android: 'workspace_premium' }}
+          size={16}
+          color={Brand.yellow}
+        />
         <ThemedText type="caption" style={styles.eyebrow}>
           {copy.eyebrow}
         </ThemedText>
@@ -303,7 +374,12 @@ const styles = StyleSheet.create({
   },
   ringLarge: { width: 220, height: 220, right: -70, top: -90, borderWidth: 28 },
   ringSmall: { width: 110, height: 110, right: 40, bottom: -60, borderWidth: 16 },
-  proHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginBottom: Spacing.one },
+  proHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    marginBottom: Spacing.one,
+  },
   eyebrow: { color: Brand.yellow, fontWeight: 700, letterSpacing: 1 },
   onPurple: { color: '#FFFFFF' },
   proBody: { color: 'rgba(255,255,255,0.85)', maxWidth: 300 },
