@@ -79,22 +79,6 @@ export type PaymentCard = {
 
 export const cards: PaymentCard[] = [
   { id: 'c1', last4: '4364', holder: 'Nasara Friday G.', expiry: '08/28', balance: 39224.4, color: '#9B3FE3' },
-  { id: 'c2', last4: '7216', holder: 'Nasara Friday G.', expiry: '11/27', balance: 12500, color: '#FFD45C' },
-];
-
-export type Holding = {
-  symbol: string;
-  name: string;
-  shares: number;
-  price: number;
-  change: number; // day change as a ratio, e.g. 0.012 = +1.2%
-};
-
-export const holdings: Holding[] = [
-  { symbol: 'AAPL', name: 'Apple', shares: 12, price: 228.4, change: 0.0124 },
-  { symbol: 'MSFT', name: 'Microsoft', shares: 6, price: 431.1, change: -0.0042 },
-  { symbol: 'NVDA', name: 'NVIDIA', shares: 20, price: 118.9, change: 0.0231 },
-  { symbol: 'AMZN', name: 'Amazon', shares: 8, price: 186.3, change: -0.0118 },
 ];
 
 export const user = { firstName: 'Nasara' };

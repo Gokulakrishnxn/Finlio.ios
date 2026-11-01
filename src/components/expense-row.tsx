@@ -9,14 +9,16 @@ import { ThemedText } from '@/components/themed-text';
 import { Brand, MinTouch, Radius, Spacing } from '@/constants/theme';
 import { deleteExpense } from '@/data/expenses-store';
 import { CategoryMeta, type Expense } from '@/data/mock';
+import { useMoney } from '@/hooks/use-money';
 import { useTheme } from '@/hooks/use-theme';
-import { formatDay, formatMoney, formatTime } from '@/lib/format';
+import { formatDay, formatTime } from '@/lib/format';
 
 /** Tap to edit; swipe left to reveal Delete (HIG: swipe actions). */
 export function ExpenseRow({ expense }: { expense: Expense }) {
   const theme = useTheme();
+  const money = useMoney();
   const meta = CategoryMeta[expense.category];
-  const amount = formatMoney(expense.amount);
+  const amount = money.format(expense.amount);
   const remove = () => deleteExpense(expense.id);
 
   return (

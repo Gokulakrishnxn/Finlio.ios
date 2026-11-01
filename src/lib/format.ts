@@ -1,41 +1,57 @@
-// Single place to change the display currency and locale. Finlio reads UPI
-// and Indian bank alerts, so money is in rupees with Indian digit grouping.
-export const CURRENCY = 'INR';
+// Money, date and time formatting. The display currency is the user's choice
+// (Settings → Currency); rupees are the default because Finlio reads Indian
+// bank and UPI alerts.
+export const DEFAULT_CURRENCY = 'INR';
 export const LOCALE = 'en-IN';
 
+// Indian digit grouping (1,49,999) only suits rupees; other currencies use
+// the international style (149,999).
+const localeFor = (currency: string) => (currency === 'INR' ? 'en-IN' : 'en');
+
 const moneyFormats = new Map<string, Intl.NumberFormat>();
-function moneyFormat(currency: string) {
-  let format = moneyFormats.get(currency);
+function moneyFormat(currency: string, display: 'symbol' | 'narrowSymbol' = 'symbol') {
+  const key = `${currency}:${display}`;
+  let format = moneyFormats.get(key);
   if (!format) {
-    format = new Intl.NumberFormat(LOCALE, { style: 'currency', currency });
-    moneyFormats.set(currency, format);
+    try {
+      format = new Intl.NumberFormat(localeFor(currency), {
+        style: 'currency',
+        currency,
+        currencyDisplay: display,
+      });
+    } catch {
+      // Not known to this device's Intl data: show the ISO code instead.
+      format = new Intl.NumberFormat(localeFor(currency), {
+        style: 'currency',
+        currency,
+        currencyDisplay: 'code',
+      });
+    }
+    moneyFormats.set(key, format);
   }
   return format;
 }
 
-const percent = new Intl.NumberFormat(LOCALE, {
-  style: 'percent',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  signDisplay: 'always',
-});
 const day = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
 const time = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
 
-/** Formats in the app currency, or another one for things priced abroad (e.g. US stocks). */
-export const formatMoney = (amount: number, currency = CURRENCY) =>
-  moneyFormat(currency).format(amount);
-export const formatPercent = (ratio: number) => percent.format(ratio);
+/** Formats an amount in the given currency, e.g. ₹1,499.00 or $12.50. Use `useMoney` in screens. */
+export const formatMoney = (amount: number, currency: string) => moneyFormat(currency).format(amount);
 export const formatDay = (iso: string) => day.format(new Date(iso));
 export const formatTime = (iso: string) => time.format(new Date(iso));
 
-export const currencySymbol =
-  moneyFormat(CURRENCY).formatToParts(0).find((part) => part.type === 'currency')?.value ??
-  CURRENCY;
+/** The short symbol shown next to amount fields, e.g. "₹", "$", "€". */
+export function currencySymbol(currency: string): string {
+  return (
+    moneyFormat(currency, 'narrowSymbol')
+      .formatToParts(0)
+      .find((part) => part.type === 'currency')?.value ?? currency
+  );
+}
 
 /** Parses user-typed money ("12", "12.5", "1,499.00"); null if not a positive amount. */
 export function parseAmount(text: string): number | null {
-  // Commas only group digits in en-IN (1,49,999.00), so drop them.
+  // Commas only group digits (1,49,999.00 or 149,999.00), so drop them.
   const value = Number(text.replace(/,/g, '').trim());
   if (!text.trim() || !Number.isFinite(value) || value <= 0) return null;
   return Math.round(value * 100) / 100;

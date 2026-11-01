@@ -1,4 +1,4 @@
-import { CategoryMeta, type Category, type Expense, type Holding } from '@/data/mock';
+import { CategoryMeta, type Category, type Expense } from '@/data/mock';
 
 export type CategoryTotal = { category: Category; total: number; share: number };
 
@@ -22,12 +22,6 @@ export function inMonth(items: Expense[], now = new Date()): Expense[] {
     const d = new Date(item.date);
     return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
   });
-}
-
-export function portfolio(items: Holding[]) {
-  const value = items.reduce((acc, h) => acc + h.shares * h.price, 0);
-  const previous = items.reduce((acc, h) => acc + (h.shares * h.price) / (1 + h.change), 0);
-  return { value, dayChange: value - previous, dayChangeRatio: previous ? value / previous - 1 : 0 };
 }
 
 export const categoryLabel = (c: Category) => CategoryMeta[c].label;

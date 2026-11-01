@@ -11,8 +11,9 @@ import { StreakBadge } from '@/components/streak-badge';
 import { ThemedText } from '@/components/themed-text';
 import { Section } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { useAccount } from '@/data/account-store';
 import { useExpenses } from '@/data/expenses-store';
-import { cards, user } from '@/data/mock';
+import { cards } from '@/data/mock';
 import { useTheme } from '@/hooks/use-theme';
 
 const quickActions: { label: string; icon: IconName }[] = [
@@ -25,6 +26,7 @@ const quickActions: { label: string; icon: IconName }[] = [
 export default function HomeScreen() {
   const theme = useTheme();
   const { items } = useExpenses();
+  const firstName = useAccount().profile.name.split(' ')[0];
 
   return (
     <Screen
@@ -34,14 +36,14 @@ export default function HomeScreen() {
             <StreakBadge />
           </View>
           <ThemedText type="title" accessibilityRole="header">
-            Hello {user.firstName}!
+            Hello {firstName}!
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             Let&apos;s save your money.
           </ThemedText>
         </View>
       }>
-      <BalanceCard primary={cards[0]} back={cards[1]} />
+      <BalanceCard primary={cards[0]} />
 
       <Section style={styles.actions}>
         {quickActions.map((action) => (

@@ -8,12 +8,13 @@ import { ThemedText } from '@/components/themed-text';
 import { CircleButton, Section } from '@/components/ui';
 import { MinTouch, Radius, Spacing } from '@/constants/theme';
 import { useExpenses } from '@/data/expenses-store';
+import { useMoney } from '@/hooks/use-money';
 import { useTheme } from '@/hooks/use-theme';
-import { formatMoney } from '@/lib/format';
 import { inMonth, sumAmounts } from '@/lib/insights';
 
 export default function ExpensesScreen() {
   const theme = useTheme();
+  const money = useMoney();
   const { ready, items } = useExpenses();
   const month = inMonth(items);
 
@@ -36,7 +37,7 @@ export default function ExpensesScreen() {
           <ThemedText type="caption" themeColor="textSecondary">
             Spent this month
           </ThemedText>
-          <ThemedText type="money">{formatMoney(sumAmounts(month))}</ThemedText>
+          <ThemedText type="money">{money.format(sumAmounts(month))}</ThemedText>
           <ThemedText type="caption" themeColor="textSecondary">
             {month.length} {month.length === 1 ? 'transaction' : 'transactions'}
           </ThemedText>

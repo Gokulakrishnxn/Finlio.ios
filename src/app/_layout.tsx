@@ -20,6 +20,11 @@ export default function RootLayout() {
           <Stack.Screen name="expense" options={{ presentation: 'modal' }} />
           <Stack.Screen name="streak" options={{ presentation: 'modal' }} />
           <Stack.Screen name="import" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="subscription" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="terms" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="privacy" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="currency" options={{ presentation: 'modal' }} />
         </Stack>
         <UndoToast />
       </ThemeProvider>

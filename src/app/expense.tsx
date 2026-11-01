@@ -15,8 +15,9 @@ import {
   useExpenses,
 } from '@/data/expenses-store';
 import { CategoryMeta, categories, type Category, type Expense } from '@/data/mock';
+import { useMoney } from '@/hooks/use-money';
 import { useTheme } from '@/hooks/use-theme';
-import { currencySymbol, parseAmount } from '@/lib/format';
+import { parseAmount } from '@/lib/format';
 
 // Opened via deep link there is nothing to go back to, so land on Home.
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -39,6 +40,7 @@ export default function ExpenseScreen() {
 
 function ExpenseForm({ existing }: { existing?: Expense }) {
   const theme = useTheme();
+  const money = useMoney();
   const insets = useSafeAreaInsets();
   const editing = existing !== undefined;
 
@@ -113,7 +115,7 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
         <View style={styles.amountRow}>
           <ThemedText type="money" themeColor="textSecondary">
-            {currencySymbol}
+            {money.symbol}
           </ThemedText>
           <TextInput
             value={amountText}

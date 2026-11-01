@@ -4,45 +4,29 @@ import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import type { PaymentCard } from '@/data/mock';
+import { useMoney } from '@/hooks/use-money';
 import { useTheme } from '@/hooks/use-theme';
-import { formatMoney } from '@/lib/format';
 
-const PEEK = 52;
 const CUTOUT = 8;
 
-/**
- * Two stacked cards: the back card peeks above the primary one, and an
- * "Add Card" pill sits in a notch cut from the primary card's corner.
- */
+/** The balance card, with an "Add Card" pill in a notch cut from its corner. */
 export function BalanceCard({
   primary,
-  back,
   onAddCard,
 }: {
   primary: PaymentCard;
-  back?: PaymentCard;
   onAddCard?: () => void;
 }) {
   const theme = useTheme();
+  const money = useMoney();
   const masked = (last4: string) => `•••• •••• •••• ${last4}`;
 
   return (
     <View>
-      {back ? (
-        <View
-          style={[styles.backCard, { backgroundColor: back.color }]}
-          accessibilityLabel={`Card ending in ${back.last4}`}>
-          <Icon name={{ ios: 'creditcard.fill', android: 'credit_card' }} size={18} color="#0B0B0F" />
-          <ThemedText type="smallBold" style={styles.onYellow}>
-            {masked(back.last4)}
-          </ThemedText>
-        </View>
-      ) : null}
-
       <View
-        style={[styles.card, { backgroundColor: primary.color, marginTop: back ? -PEEK + 4 : 0 }]}
+        style={[styles.card, { backgroundColor: primary.color }]}
         accessible
-        accessibilityLabel={`Balance ${formatMoney(primary.balance)}, card ending in ${primary.last4}, expires ${primary.expiry}, ${primary.holder}`}>
+        accessibilityLabel={`Balance ${money.format(primary.balance)}, card ending in ${primary.last4}, expires ${primary.expiry}, ${primary.holder}`}>
         <View style={styles.rowBetween}>
           <Icon name={{ ios: 'apple.logo', android: 'credit_card' }} size={20} color="#FFFFFF" />
           <ThemedText type="smallBold" style={styles.onPurple}>
@@ -56,7 +40,7 @@ export function BalanceCard({
               Balance
             </ThemedText>
             <ThemedText type="money" style={styles.onPurple} adjustsFontSizeToFit numberOfLines={1}>
-              {formatMoney(primary.balance)}
+              {money.format(primary.balance)}
             </ThemedText>
           </View>
           <View style={styles.alignEnd}>
@@ -102,15 +86,6 @@ export function BalanceCard({
 }
 
 const styles = StyleSheet.create({
-  backCard: {
-    height: PEEK + Radius.card,
-    borderRadius: Radius.card,
-    borderCurve: 'continuous',
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
   card: {
     borderRadius: Radius.card,
     borderCurve: 'continuous',
@@ -156,5 +131,4 @@ const styles = StyleSheet.create({
   },
   onPurple: { color: '#FFFFFF' },
   onPurpleMuted: { color: 'rgba(255,255,255,0.75)' },
-  onYellow: { color: '#0B0B0F', letterSpacing: 1 },
 });

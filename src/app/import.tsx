@@ -16,10 +16,11 @@ import {
 } from '@/data/expenses-store';
 import { linkGmail, markGmailSynced, syncGmail, unlinkGmail, useGmail } from '@/data/gmail-store';
 import { CategoryMeta, categories, type Category, type ExpenseSource } from '@/data/mock';
+import { useMoney } from '@/hooks/use-money';
 import { useTheme } from '@/hooks/use-theme';
 import { GmailAuthError, type BankEmail } from '@/lib/gmail/api';
 import { gmailAvailable } from '@/lib/gmail/auth';
-import { formatDay, formatMoney } from '@/lib/format';
+import { formatDay } from '@/lib/format';
 import { categorize, type LearnedCategories } from '@/lib/messages/categorize';
 import {
   parseMessage,
@@ -189,9 +190,17 @@ function PasteStep({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
+  const [pasteError, setPasteError] = useState<string | null>(null);
   const paste = async () => {
-    const clip = await Clipboard.getStringAsync();
-    if (clip.trim()) onReview(clip);
+    setPasteError(null);
+    try {
+      const clip = await Clipboard.getStringAsync();
+      if (clip.trim()) onReview(clip);
+      else setPasteError('The clipboard is empty. Copy a bank message first.');
+    } catch {
+      // Browsers can refuse clipboard access; typing or pasting into the box still works.
+      setPasteError('Finlio couldn’t read the clipboard. Paste into the box below instead.');
+    }
   };
 
   return (
@@ -228,6 +237,11 @@ function PasteStep({
             Paste from Clipboard
           </ThemedText>
         </Pressable>
+        {pasteError ? (
+          <ThemedText type="caption" themeColor="textSecondary" accessibilityLiveRegion="polite">
+            {pasteError}
+          </ThemedText>
+        ) : null}
 
         <Section>
           <TextInput
@@ -384,6 +398,7 @@ const SKIP_LABELS: Record<SkipReason, string> = {
 
 function ReviewStep({ batch, result, onBack }: { batch: Batch; result: Review; onBack: () => void }) {
   const theme = useTheme();
+  const money = useMoney();
   const insets = useSafeAreaInsets();
   const { candidates } = result;
 
@@ -495,7 +510,7 @@ function ReviewStep({ batch, result, onBack }: { batch: Batch; result: Review; o
                           : `${formatDay(c.date)} · ${c.source === 'email' ? 'Email' : 'SMS'}`}
                       </ThemedText>
                     </View>
-                    <ThemedText type="headline">{formatMoney(c.tx.amount)}</ThemedText>
+                    <ThemedText type="headline">{money.format(c.tx.amount)}</ThemedText>
                   </View>
 
                   {c.duplicate ? null : (

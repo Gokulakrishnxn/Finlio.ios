@@ -7,12 +7,13 @@ import { Section } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useExpenses } from '@/data/expenses-store';
 import { CategoryMeta } from '@/data/mock';
+import { useMoney } from '@/hooks/use-money';
 import { useTheme } from '@/hooks/use-theme';
-import { formatMoney } from '@/lib/format';
 import { categoryLabel, sumAmounts, totalsByCategory } from '@/lib/insights';
 
 export default function AnalyticsScreen() {
   const theme = useTheme();
+  const money = useMoney();
   const { items: expenses } = useExpenses();
   const totals = totalsByCategory(expenses);
   const top = totals[0];
@@ -23,7 +24,7 @@ export default function AnalyticsScreen() {
         <ThemedText type="caption" themeColor="textSecondary">
           Total spending
         </ThemedText>
-        <ThemedText type="money">{formatMoney(sumAmounts(expenses))}</ThemedText>
+        <ThemedText type="money">{money.format(sumAmounts(expenses))}</ThemedText>
         {/* Stacked share bar: one segment per category. */}
         <View style={[styles.stack, { backgroundColor: theme.backgroundSelected }]} accessible={false}>
           {totals.map((t) => (
@@ -49,7 +50,7 @@ export default function AnalyticsScreen() {
               key={t.category}
               style={styles.row}
               accessible
-              accessibilityLabel={`${meta.label}, ${formatMoney(t.total)}, ${Math.round(t.share * 100)} percent`}>
+              accessibilityLabel={`${meta.label}, ${money.format(t.total)}, ${Math.round(t.share * 100)} percent`}>
               <View style={[styles.dot, { backgroundColor: meta.color }]}>
                 <Icon name={meta.icon} size={14} color="#FFFFFF" />
               </View>
@@ -57,7 +58,7 @@ export default function AnalyticsScreen() {
                 <View style={styles.labels}>
                   <ThemedText type="smallBold">{meta.label}</ThemedText>
                   <ThemedText type="smallBold" style={styles.num}>
-                    {formatMoney(t.total)}
+                    {money.format(t.total)}
                   </ThemedText>
                 </View>
                 <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
