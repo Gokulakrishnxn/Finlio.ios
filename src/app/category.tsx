@@ -18,13 +18,15 @@ import { ThemedText } from '@/components/themed-text';
 import { Section } from '@/components/ui';
 import { MinTouch, Radius, Spacing } from '@/constants/theme';
 import { useExpenses } from '@/data/expenses-store';
-import { CategoryMeta, categories, type Category } from '@/data/mock';
+import { useCategories } from '@/data/category-store';
+import type { Category } from '@/data/mock';
 import { useMoney } from '@/hooks/use-money';
 import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
-import { formatDay } from '@/lib/format';
+import { relativeDay } from '@/lib/format';
 import {
   currentPeriod,
+  groupByDay,
   inPeriod,
   selectableMonths,
   sumAmounts,
@@ -34,9 +36,6 @@ import {
 } from '@/lib/insights';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/analytics'));
-
-const isCategory = (value: string | undefined): value is Category =>
-  !!value && (categories as readonly string[]).includes(value);
 
 /** Params are strings; fall back to this month when they're missing or odd. */
 function periodFrom(year?: string, month?: string): Period {
@@ -53,6 +52,7 @@ function periodFrom(year?: string, month?: string): Period {
  */
 export default function CategoryScreen() {
   const theme = useTheme();
+  const { meta: categoryMeta } = useCategories();
   const money = useMoney();
   const insets = useSafeAreaInsets();
   const sides = useSheetSides();
@@ -63,7 +63,7 @@ export default function CategoryScreen() {
 
   const [period, setPeriod] = useState(() => periodFrom(params.year, params.month));
   const [category, setCategory] = useState<Category | null>(() =>
-    isCategory(params.category) ? params.category : null,
+    params.category ?? null,
   );
 
   const inRange = inPeriod(items, period);
@@ -78,20 +78,9 @@ export default function CategoryScreen() {
   const spent = totalsByCategory(inRange).map((t) => t.category);
   const chips = category && !spent.includes(category) ? [...spent, category] : spent;
 
-  // Group by day, newest first.
-  const days: { day: string; total: number; items: typeof expenses }[] = [];
-  for (const expense of expenses) {
-    const day = formatDay(expense.date);
-    const last = days[days.length - 1];
-    if (last?.day === day) {
-      last.items.push(expense);
-      last.total += expense.amount;
-    } else {
-      days.push({ day, total: expense.amount, items: [expense] });
-    }
-  }
+  const days = groupByDay(expenses);
 
-  const meta = category ? CategoryMeta[category] : null;
+  const meta = category ? categoryMeta(category) : null;
   const color = meta?.color ?? theme.tint;
   const name = meta?.label ?? 'All Spending';
 
@@ -162,12 +151,12 @@ export default function CategoryScreen() {
                   },
                 ]}>
                 {c ? (
-                  <View style={[styles.chipDot, { backgroundColor: CategoryMeta[c].color }]} />
+                  <View style={[styles.chipDot, { backgroundColor: categoryMeta(c).color }]} />
                 ) : null}
                 <ThemedText
                   type="smallBold"
                   style={{ color: selected ? theme.background : theme.text }}>
-                  {c ? CategoryMeta[c].label : 'All'}
+                  {c ? categoryMeta(c).label : 'All'}
                 </ThemedText>
               </Pressable>
             );
@@ -205,15 +194,15 @@ export default function CategoryScreen() {
 
         {days.length ? (
           days.map((group) => (
-            <Section key={group.day}>
+            <Section key={group.key}>
               <View style={styles.dayHeader}>
-                <ThemedText type="smallBold">{group.day}</ThemedText>
+                <ThemedText type="smallBold">{relativeDay(group.date)}</ThemedText>
                 <ThemedText type="caption" themeColor="textSecondary" style={styles.tabular}>
                   {money.format(group.total)}
                 </ThemedText>
               </View>
               {group.items.map((expense) => (
-                <ExpenseRow key={expense.id} expense={expense} />
+                <ExpenseRow key={expense.id} expense={expense} showDay={false} />
               ))}
             </Section>
           ))

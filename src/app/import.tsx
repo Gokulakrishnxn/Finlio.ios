@@ -15,7 +15,8 @@ import {
   useExpenses,
 } from '@/data/expenses-store';
 import { linkGmail, markGmailSynced, syncGmail, unlinkGmail, useGmail } from '@/data/gmail-store';
-import { CategoryMeta, categories, type Category, type ExpenseSource } from '@/data/mock';
+import { useCategories } from '@/data/category-store';
+import type { Category, ExpenseSource } from '@/data/mock';
 import { useMoney } from '@/hooks/use-money';
 import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
@@ -406,6 +407,7 @@ function ReviewStep({ batch, result, onBack }: { batch: Batch; result: Review; o
   const insets = useSafeAreaInsets();
   const sides = useSheetSides();
   const { candidates } = result;
+  const { list: categoryList, meta: categoryMeta } = useCategories();
 
   const [excluded, setExcluded] = useState<Set<number>>(() => new Set());
   const [chosen, setChosen] = useState<Record<number, Category>>({});
@@ -483,7 +485,7 @@ function ReviewStep({ batch, result, onBack }: { batch: Batch; result: Review; o
         ) : (
           <Section title={`${candidates.length} found`}>
             {candidates.map((c, i) => {
-              const meta = CategoryMeta[categoryOf(i)];
+              const meta = categoryMeta(categoryOf(i));
               const on = !c.duplicate && !excluded.has(i);
               return (
                 <View key={i} style={[styles.candidate, !on && styles.dimmed]}>
@@ -538,8 +540,7 @@ function ReviewStep({ batch, result, onBack }: { batch: Batch; result: Review; o
 
                   {editing === i ? (
                     <View style={styles.chips} accessibilityRole="radiogroup">
-                      {categories.map((cat) => {
-                        const m = CategoryMeta[cat];
+                      {categoryList.map(({ id: cat, ...m }) => {
                         const selected = cat === categoryOf(i);
                         return (
                           <Pressable

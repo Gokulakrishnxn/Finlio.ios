@@ -1,5 +1,5 @@
 import { Tabs, TabList, TabTrigger, TabSlot, type TabTriggerSlotProps } from 'expo-router/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -7,6 +7,7 @@ import {
   View,
   type GestureResponderEvent,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   interpolate,
   interpolateColor,
@@ -37,6 +38,8 @@ const ACTIVE_BG = '#FFFFFF';
 // stays a circle and only its colour changes.
 const LABEL_MIN_WIDTH = 360;
 
+const noSubscribe = () => () => {};
+
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 // Web has no native tab bar, so draw the floating pill bar from the design.
@@ -59,8 +62,10 @@ export default function AppTabs() {
 
 function FloatingBar({ children, ...props }: { children: React.ReactNode }) {
   const theme = useTheme();
+  // Clear the home indicator when installed to an iPhone's home screen.
+  const bottom = useSafeAreaInsets().bottom + Spacing.three;
   return (
-    <View {...props} style={styles.container} pointerEvents="box-none">
+    <View {...props} style={[styles.container, { bottom }]} pointerEvents="box-none">
       <View style={[styles.bar, { backgroundColor: theme.inverse }]}>{children}</View>
     </View>
   );
@@ -81,7 +86,11 @@ function TabButton({
   const theme = useTheme();
   const reduceMotion = useReducedMotion();
   const [measuredLabel, setLabelWidth] = useState(0);
-  const showLabel = useWindowDimensions().width >= LABEL_MIN_WIDTH;
+  const { width } = useWindowDimensions();
+  // Static HTML is rendered without a window, so hydrate the labelled bar first
+  // and switch to icons only once the real width is known.
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const showLabel = !hydrated || width >= LABEL_MIN_WIDTH;
   const labelWidth = showLabel ? measuredLabel : 0;
   const activePad = showLabel ? ACTIVE_PAD : IDLE_PAD;
 
@@ -170,7 +179,6 @@ function TabButton({
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    bottom: Spacing.four,
     width: '100%',
     alignItems: 'center',
   },

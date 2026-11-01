@@ -19,7 +19,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Section } from '@/components/ui';
 import { Brand, Radius, Spacing } from '@/constants/theme';
 import { useExpenses } from '@/data/expenses-store';
-import { CategoryMeta, type Category } from '@/data/mock';
+import { useCategories } from '@/data/category-store';
+import type { Category } from '@/data/mock';
 import { useMoney } from '@/hooks/use-money';
 import { ForcedColorScheme, useTheme } from '@/hooks/use-theme';
 import {
@@ -48,6 +49,7 @@ export default function AnalyticsScreen() {
   const money = useMoney();
   const { width } = useWindowDimensions();
   const { items } = useExpenses();
+  const { meta } = useCategories();
   const [period, setPeriod] = useState<Period>(() => currentPeriod());
 
   const expenses = inPeriod(items, period);
@@ -57,8 +59,8 @@ export default function AnalyticsScreen() {
   const legend = [
     ...top.map((t) => ({
       key: t.category,
-      label: CategoryMeta[t.category].label,
-      color: CategoryMeta[t.category].color,
+      label: meta(t.category).label,
+      color: meta(t.category).color,
       total: t.total,
       share: t.share,
     })),
@@ -141,23 +143,23 @@ export default function AnalyticsScreen() {
   const categoryCard = totals.length ? (
     <Section title="By Category" action="See All" onAction={() => openCategory()}>
       {totals.map((t) => {
-        const meta = CategoryMeta[t.category];
+        const info = meta(t.category);
         const percent = Math.round(t.share * 100);
         return (
           <Pressable
             key={t.category}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             accessibilityRole="button"
-            accessibilityLabel={`${meta.label}, ${money.format(t.total)}, ${percent} percent`}
+            accessibilityLabel={`${info.label}, ${money.format(t.total)}, ${percent} percent`}
             accessibilityHint="Shows every expense in this category"
             onPress={() => openCategory(t.category)}>
             <View style={[styles.rowIcon, { backgroundColor: theme.backgroundSelected }]}>
-              <Icon name={meta.icon} size={16} color={meta.color} />
+              <Icon name={info.icon} size={16} color={info.color} />
             </View>
             <View style={styles.flex}>
               <View style={styles.labels}>
                 <ThemedText type="smallBold" style={styles.flex} numberOfLines={1}>
-                  {meta.label}
+                  {info.label}
                   <ThemedText type="small" themeColor="textSecondary">
                     {'  '}
                     {percent}%
@@ -166,7 +168,7 @@ export default function AnalyticsScreen() {
                 <Amount text={money.format(t.total)} style={styles.rowAmount} />
               </View>
               <TickBar
-                segments={[{ color: meta.color, share: t.share }]}
+                segments={[{ color: info.color, share: t.share }]}
                 height={14}
                 track={theme.backgroundSelected}
               />

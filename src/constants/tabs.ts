@@ -9,6 +9,7 @@ export type TabDef = {
   md: AndroidSymbol;
 };
 
+// Android's bottom navigation holds at most five tabs; this list is at the limit.
 export const Tabs: TabDef[] = [
   { name: 'index', href: '/', label: 'Home', sf: { default: 'house', selected: 'house.fill' }, md: 'home' },
   {

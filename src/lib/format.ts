@@ -59,3 +59,15 @@ export function parseAmount(text: string): number | null {
   if (!text.trim() || !Number.isFinite(value) || value <= 0) return null;
   return Math.round(value * 100) / 100;
 }
+
+const weekday = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'short' });
+
+/** "Today", "Yesterday", "Monday, 27 Oct", or the full date in another year. */
+export function relativeDay(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((midnight(now) - midnight(date)) / 86_400_000);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return date.getFullYear() === now.getFullYear() ? weekday.format(date) : formatDay(iso);
+}
