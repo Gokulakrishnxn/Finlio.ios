@@ -1,11 +1,34 @@
 import { Tabs, TabList, TabTrigger, TabSlot, type TabTriggerSlotProps } from 'expo-router/ui';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import Animated, {
+  interpolate,
+  interpolateColor,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { Tabs as TabDefs, type TabDef } from '@/constants/tabs';
 import { useTheme } from '@/hooks/use-theme';
+
+// Snappy, slightly soft spring; settles in about 300ms without overshooting much.
+const SPRING = { damping: 20, stiffness: 240, mass: 0.8 };
+const ICON = 18;
+const SIZE = 44;
+const IDLE_PAD = (SIZE - ICON) / 2;
+const ACTIVE_PAD = Spacing.three;
+const LABEL_GAP = Spacing.two;
+const ACTIVE_FG = '#0B0B0F';
+const IDLE_BG = 'rgba(255,255,255,0.12)';
+const ACTIVE_BG = '#FFFFFF';
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 // Web has no native tab bar, so draw the floating pill bar from the design.
 export default function AppTabs() {
@@ -34,26 +57,101 @@ function FloatingBar({ children, ...props }: { children: React.ReactNode }) {
   );
 }
 
-function TabButton({ tab, isFocused, ref: _ref, ...props }: TabTriggerSlotProps & { tab: TabDef }) {
+/**
+ * The selected tab grows into a labeled white pill. Width, color, label and
+ * icon all follow one spring value so the whole bar moves together.
+ */
+function TabButton({
+  tab,
+  isFocused = false,
+  ref: _ref,
+  onPressIn,
+  onPressOut,
+  ...props
+}: TabTriggerSlotProps & { tab: TabDef }) {
   const theme = useTheme();
-  const fg = isFocused ? '#0B0B0F' : theme.onInverse;
+  const reduceMotion = useReducedMotion();
+  const [labelWidth, setLabelWidth] = useState(0);
+
+  const progress = useSharedValue(isFocused ? 1 : 0);
+  const pressScale = useSharedValue(1);
+
+  useEffect(() => {
+    const target = isFocused ? 1 : 0;
+    progress.set(reduceMotion ? target : withSpring(target, SPRING));
+  }, [isFocused, reduceMotion, progress]);
+
+  const pillStyle = useAnimatedStyle(() => ({
+    paddingHorizontal: interpolate(progress.value, [0, 1], [IDLE_PAD, ACTIVE_PAD]),
+    backgroundColor: interpolateColor(progress.value, [0, 1], [IDLE_BG, ACTIVE_BG]),
+    transform: [{ scale: pressScale.value }],
+  }));
+
+  const labelStyle = useAnimatedStyle(() => ({
+    // Snap the last fraction so the settled pill shows the whole label.
+    width: (progress.value > 0.995 ? 1 : Math.max(0, progress.value)) * labelWidth,
+    marginLeft: Math.max(0, progress.value) * LABEL_GAP,
+    // Text appears once the pill has room, so it never looks squeezed.
+    opacity: interpolate(progress.value, [0.45, 1], [0, 1], 'clamp'),
+  }));
+
+  const idleIconStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
+  const activeIconStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+
+  const press = (to: number) => {
+    pressScale.set(reduceMotion ? 1 : withTiming(to, { duration: 120 }));
+  };
+
   return (
-    <Pressable
+    <AnimatedPressable
       {...props}
       accessibilityRole="tab"
       accessibilityLabel={tab.label}
-      style={({ pressed }) => [
-        styles.tab,
-        isFocused ? styles.tabActive : styles.tabIdle,
-        pressed && { opacity: 0.7 },
-      ]}>
-      <Icon name={{ ios: isFocused ? tab.sf.selected : tab.sf.default, android: tab.md }} size={18} color={fg} />
-      {isFocused ? (
-        <ThemedText type="smallBold" style={{ color: fg }}>
+      accessibilityState={{ selected: isFocused }}
+      onPressIn={(e: GestureResponderEvent) => {
+        press(0.92);
+        onPressIn?.(e);
+      }}
+      onPressOut={(e: GestureResponderEvent) => {
+        press(1);
+        onPressOut?.(e);
+      }}
+      style={[styles.tab, pillStyle]}>
+      {/* Outline (light) and filled (dark) icons crossfade as the pill fills. */}
+      <View style={styles.icon}>
+        <Animated.View style={[StyleSheet.absoluteFill, idleIconStyle]}>
+          <Icon name={{ ios: tab.sf.default, android: tab.md }} size={ICON} color={theme.onInverse} />
+        </Animated.View>
+        <Animated.View style={[StyleSheet.absoluteFill, activeIconStyle]}>
+          <Icon name={{ ios: tab.sf.selected, android: tab.md }} size={ICON} color={ACTIVE_FG} />
+        </Animated.View>
+      </View>
+
+      {/* The text keeps its full width while the box around it grows, so it is
+          revealed rather than squeezed (and never ellipsized mid-spring). */}
+      <Animated.View style={[styles.labelClip, labelStyle]}>
+        <ThemedText
+          type="smallBold"
+          numberOfLines={1}
+          // maxWidth overrides the web's single-line "max-width: 100%" cap.
+          style={[styles.label, labelWidth ? { width: labelWidth, maxWidth: labelWidth } : null]}>
           {tab.label}
         </ThemedText>
-      ) : null}
-    </Pressable>
+      </Animated.View>
+
+      {/* Invisible copy measures the label's natural width. It sits in a wide
+          box so the narrow idle pill can't wrap it and under-report. */}
+      <View style={styles.measureBox} aria-hidden pointerEvents="none">
+        <ThemedText
+          type="smallBold"
+          numberOfLines={1}
+          style={styles.measure}
+          // +1 covers sub-pixel text rendering.
+          onLayout={(e) => setLabelWidth(Math.ceil(e.nativeEvent.layout.width) + 1)}>
+          {tab.label}
+        </ThemedText>
+      </View>
+    </AnimatedPressable>
   );
 }
 
@@ -73,17 +171,13 @@ const styles = StyleSheet.create({
   tab: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    height: 44,
+    height: SIZE,
     borderRadius: Radius.pill,
+    overflow: 'hidden',
   },
-  tabActive: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: Spacing.three,
-  },
-  tabIdle: {
-    width: 44,
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.12)',
-  },
+  icon: { width: ICON, height: ICON },
+  labelClip: { overflow: 'hidden' },
+  label: { color: ACTIVE_FG },
+  measureBox: { position: 'absolute', left: -9999, width: 400, opacity: 0 },
+  measure: { alignSelf: 'flex-start' },
 });
