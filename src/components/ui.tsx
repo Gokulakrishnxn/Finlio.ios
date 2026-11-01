@@ -83,22 +83,6 @@ export function Section({
   );
 }
 
-export function Avatar({ initials, size = MinTouch }: { initials: string; size?: number }) {
-  const theme = useTheme();
-  return (
-    <View
-      accessibilityLabel="Profile"
-      style={[
-        styles.circle,
-        { width: size, height: size, backgroundColor: theme.tint },
-      ]}>
-      <ThemedText type="smallBold" style={{ color: '#FFFFFF' }}>
-        {initials}
-      </ThemedText>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   circle: {
     borderRadius: Radius.pill,

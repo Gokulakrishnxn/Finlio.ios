@@ -7,8 +7,9 @@ import { ExpenseRow } from '@/components/expense-row';
 import type { IconName } from '@/components/icon';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
+import { StreakBadge } from '@/components/streak-badge';
 import { ThemedText } from '@/components/themed-text';
-import { Avatar, CircleButton, Section } from '@/components/ui';
+import { CircleButton, Section } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useExpenses } from '@/data/expenses-store';
 import { cards, user } from '@/data/mock';
@@ -31,10 +32,7 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View style={styles.toolbar}>
             <CircleButton label="Menu" icon={{ ios: 'line.3.horizontal', android: 'menu' }} />
-            <View style={styles.toolbarEnd}>
-              <CircleButton label="Notifications" icon={{ ios: 'bell', android: 'notifications' }} />
-              <Avatar initials={user.initials} />
-            </View>
+            <StreakBadge />
           </View>
           <ThemedText type="title" accessibilityRole="header">
             Hello {user.firstName}!
@@ -87,10 +85,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: Spacing.four,
-  },
-  toolbarEnd: {
-    flexDirection: 'row',
-    gap: Spacing.two,
   },
   actions: {
     flexDirection: 'row',

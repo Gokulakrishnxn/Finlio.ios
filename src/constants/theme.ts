@@ -12,6 +12,7 @@ export const Brand = {
   yellow: '#FFD45C',
   positive: '#1FA35B',
   negative: '#E5484D',
+  flame: '#FF7A1A',
 } as const;
 
 export const Colors = {

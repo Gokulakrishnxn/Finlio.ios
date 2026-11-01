@@ -74,4 +74,4 @@ export const holdings: Holding[] = [
   { symbol: 'AMZN', name: 'Amazon', shares: 8, price: 186.3, change: -0.0118 },
 ];
 
-export const user = { firstName: 'Nasara', initials: 'NF' };
+export const user = { firstName: 'Nasara' };
