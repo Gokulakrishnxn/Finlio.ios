@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
@@ -56,14 +56,14 @@ export function Section({
   /** Extra trailing control in the header, e.g. an add button. */
   accessory?: ReactNode;
   children: ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }) {
   const theme = useTheme();
   return (
     <View style={[styles.section, { backgroundColor: theme.backgroundElement }, style]}>
       {title ? (
         <View style={styles.sectionHeader}>
-          <ThemedText type="headline" accessibilityRole="header">
+          <ThemedText type="headline" accessibilityRole="header" style={styles.sectionTitle}>
             {title}
           </ThemedText>
           <View style={styles.sectionActions}>
@@ -102,7 +102,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: Spacing.two,
   },
+  sectionTitle: { flexShrink: 1, minWidth: 0 },
   sectionActions: {
     flexDirection: 'row',
     alignItems: 'center',

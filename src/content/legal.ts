@@ -53,6 +53,7 @@ export const privacyPolicy: LegalDocument = {
         'Your profile: the name, optional email address and optional photo you enter.',
         'Your settings, logging streak, and the categories Finlio has learned from your corrections.',
         'Your Finlio Pro trial and subscription status.',
+        'Split bills: the bill name, the people you add (their name and, if you picked them from contacts, a phone number), expenses, and when you last shared an invite.',
       ],
     },
     {
@@ -75,6 +76,13 @@ export const privacyPolicy: LegalDocument = {
       heading: 'Photos',
       paragraphs: [
         'If you add a profile photo, Finlio opens the system photo picker and saves only the photo you choose, inside the app. Finlio cannot see the rest of your library.',
+      ],
+    },
+    {
+      heading: 'Contacts',
+      paragraphs: [
+        'If you add someone to a split bill from your contacts, Finlio asks for access and reads the name and phone number of contacts you allow. It saves those on your phone with the bill.',
+        'Finlio does not change your contacts, upload your address book, or message anyone by itself. An invite is a note you send with the share sheet, in whichever app you choose.',
       ],
     },
     {
@@ -146,7 +154,7 @@ export const termsOfUse: LegalDocument = {
     {
       heading: 'What Finlio does',
       paragraphs: [
-        'Finlio lets you record expenses, import them from bank messages and emails, and see where your money goes. Finlio is a personal record-keeping tool. It is not a bank, does not move money, and does not provide financial, investment, tax or legal advice. Talk to a qualified professional before making financial decisions.',
+        'Finlio lets you record expenses, import them from bank messages and emails, split a bill with people you add, and see where your money goes. Finlio is a personal record-keeping tool. It is not a bank, does not move money, and does not provide financial, investment, tax or legal advice. Talk to a qualified professional before making financial decisions.',
       ],
     },
     {

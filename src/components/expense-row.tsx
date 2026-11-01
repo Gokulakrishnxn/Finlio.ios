@@ -59,7 +59,7 @@ export function ExpenseRow({ expense }: { expense: Expense }) {
             {formatTime(expense.date)} · {formatDay(expense.date)}
           </ThemedText>
         </View>
-        <ThemedText type="smallBold" style={styles.amount}>
+        <ThemedText type="smallBold" style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
           {amount}
         </ThemedText>
       </GesturePressable>
@@ -84,10 +84,13 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
+    minWidth: 0,
     gap: Spacing.half,
   },
   amount: {
     fontVariant: ['tabular-nums'],
+    maxWidth: '45%',
+    flexShrink: 1,
   },
   deleteAction: {
     width: 64,

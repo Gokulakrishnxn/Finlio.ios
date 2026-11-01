@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AddExpenseButton } from '@/components/add-expense-button';
+import { Avatar } from '@/components/avatar';
 import { BalanceCard } from '@/components/balance-card';
 import { ExpenseRow } from '@/components/expense-row';
 import type { IconName } from '@/components/icon';
@@ -13,20 +13,26 @@ import { Section } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAccount } from '@/data/account-store';
 import { useExpenses } from '@/data/expenses-store';
+import { useSplit } from '@/data/split-store';
 import { cards } from '@/data/mock';
 import { useTheme } from '@/hooks/use-theme';
+import { sumAmounts } from '@/lib/insights';
 
-const quickActions: { label: string; icon: IconName }[] = [
-  { label: 'Send', icon: { ios: 'arrow.up.right', android: 'north_east' } },
-  { label: 'Request', icon: { ios: 'arrow.down.left', android: 'south_west' } },
-  { label: 'Top Up', icon: { ios: 'creditcard', android: 'credit_card' } },
-  { label: 'More', icon: { ios: 'ellipsis', android: 'more_horiz' } },
+const quickActions: { label: string; icon: IconName; onPress: () => void }[] = [
+  { label: 'Expense', icon: { ios: 'wallet.bifold', android: 'wallet' }, onPress: () => router.push('/expense') },
+  { label: 'Split', icon: { ios: 'person.2', android: 'group' }, onPress: () => router.push('/split/new') },
+  { label: 'Import', icon: { ios: 'tray.and.arrow.down', android: 'download' }, onPress: () => router.push('/import') },
+  { label: 'Analytics', icon: { ios: 'chart.bar', android: 'bar_chart' }, onPress: () => router.navigate('/analytics') },
 ];
 
 export default function HomeScreen() {
   const theme = useTheme();
   const { items } = useExpenses();
-  const firstName = useAccount().profile.name.split(' ')[0];
+  const { groups } = useSplit();
+  const profile = useAccount().profile;
+  const firstName = profile.name.split(' ')[0];
+  const { width, fontScale } = useWindowDimensions();
+  const compactActions = width < 360 || fontScale > 1.3;
 
   return (
     <Screen
@@ -35,26 +41,46 @@ export default function HomeScreen() {
           <View style={styles.toolbar}>
             <StreakBadge />
           </View>
-          <ThemedText type="title" accessibilityRole="header">
-            Hello {firstName}!
-          </ThemedText>
+          <View
+            style={styles.greeting}
+            accessibilityRole="header"
+            accessibilityLabel={`Hello ${firstName}!`}>
+            <ThemedText type="title">Hello</ThemedText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${profile.name} profile`}
+              onPress={() => router.push('/profile')}
+              hitSlop={8}>
+              <Avatar name={profile.name} uri={profile.photoUri} size={36} />
+            </Pressable>
+            <ThemedText type="title" numberOfLines={1} style={styles.greetingName}>
+              {firstName}!
+            </ThemedText>
+          </View>
           <ThemedText type="small" themeColor="textSecondary">
             Let&apos;s save your money.
           </ThemedText>
         </View>
       }>
-      <BalanceCard primary={cards[0]} />
+      <BalanceCard
+        primary={cards[0]}
+        total={sumAmounts(items)}
+        splits={groups.length}
+        onAddExpense={() => router.push('/expense')}
+        onSplit={() => router.navigate('/split')}
+      />
 
-      <Section style={styles.actions}>
+      <Section style={[styles.actions, compactActions && styles.actionsCompact]}>
         {quickActions.map((action) => (
           <Pressable
             key={action.label}
             accessibilityRole="button"
-            style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
+            onPress={action.onPress}
+            style={({ pressed }) => [styles.action, compactActions && styles.actionCompact, pressed && { opacity: 0.6 }]}>
             <View style={[styles.actionIcon, { backgroundColor: theme.backgroundSelected }]}>
               <Icon name={action.icon} size={20} color={theme.text} />
             </View>
-            <ThemedText type="caption">{action.label}</ThemedText>
+            <ThemedText type="caption" style={styles.actionLabel}>{action.label}</ThemedText>
           </Pressable>
         ))}
       </Section>
@@ -62,14 +88,13 @@ export default function HomeScreen() {
       <Section
         title="Manage Expenses"
         action="View All"
-        onAction={() => router.navigate('/expenses')}
-        accessory={<AddExpenseButton size={32} />}>
+        onAction={() => router.navigate('/expenses')}>
         {items.slice(0, 5).map((expense) => (
           <ExpenseRow key={expense.id} expense={expense} />
         ))}
         {items.length === 0 ? (
           <ThemedText type="small" themeColor="textSecondary">
-            No expenses yet. Tap + to add one.
+            No expenses yet. Use Add expenses on the card.
           </ThemedText>
         ) : null}
       </Section>
@@ -87,16 +112,26 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     marginBottom: Spacing.four,
   },
-  actions: {
+  greeting: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: Spacing.four,
-  },
-  action: {
     alignItems: 'center',
     gap: Spacing.two,
-    minWidth: 64,
   },
+  greetingName: { flexShrink: 1 },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.four,
+  },
+  actionsCompact: { flexWrap: 'wrap', rowGap: Spacing.four },
+  action: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  actionCompact: { flex: 0, width: '50%' },
+  actionLabel: { textAlign: 'center' },
   actionIcon: {
     width: 56,
     height: 56,

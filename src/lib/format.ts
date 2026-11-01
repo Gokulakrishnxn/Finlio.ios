@@ -42,11 +42,14 @@ export const formatTime = (iso: string) => time.format(new Date(iso));
 
 /** The short symbol shown next to amount fields, e.g. "₹", "$", "€". */
 export function currencySymbol(currency: string): string {
-  return (
-    moneyFormat(currency, 'narrowSymbol')
-      .formatToParts(0)
-      .find((part) => part.type === 'currency')?.value ?? currency
-  );
+  const format = moneyFormat(currency, 'narrowSymbol');
+  // Expo Go's Hermes can provide NumberFormat without formatToParts.
+  if (typeof format.formatToParts === 'function') {
+    const symbol = format.formatToParts(0).find((part) => part.type === 'currency')?.value;
+    if (symbol) return symbol;
+  }
+  const stripped = format.format(0).replace(/[\d\s.,+\u2212-]/g, '');
+  return stripped || currency;
 }
 
 /** Parses user-typed money ("12", "12.5", "1,499.00"); null if not a positive amount. */

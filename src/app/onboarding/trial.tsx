@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { OnboardingPage, PillButton } from '@/components/onboarding';
@@ -97,7 +97,7 @@ export default function TrialScreen() {
         <Icon name={{ ios: 'xmark', android: 'close' }} size={16} color={theme.text} />
       </Pressable>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <View style={styles.scroll}>
         <ThemedText style={styles.title} accessibilityRole="header">
           Start your free week
         </ThemedText>
@@ -128,7 +128,7 @@ export default function TrialScreen() {
             );
           })}
         </View>
-      </ScrollView>
+      </View>
     </OnboardingPage>
   );
 }

@@ -1,6 +1,6 @@
 // Building blocks shared by the first-launch screens.
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
@@ -23,7 +23,11 @@ export function OnboardingPage({
   const insets = useSafeAreaInsets();
   const sides = useSheetSides();
   return (
-    <View style={[styles.page, { backgroundColor: background ?? theme.background }]}>
+    <ScrollView
+      style={[styles.page, { backgroundColor: background ?? theme.background }]}
+      contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}>
       <View
         style={[
           styles.column,
@@ -33,7 +37,7 @@ export function OnboardingPage({
         <View style={styles.body}>{children}</View>
         {footer ? <View style={styles.footer}>{footer}</View> : null}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -75,7 +79,7 @@ export function PillButton({
       ) : icon ? (
         <Icon name={icon} size={18} color={textColor} />
       ) : null}
-      <ThemedText type="headline" style={{ color: textColor }}>
+      <ThemedText type="headline" style={{ color: textColor, flexShrink: 1, textAlign: 'center' }}>
         {label}
       </ThemedText>
     </Pressable>
@@ -84,8 +88,9 @@ export function PillButton({
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  column: { ...sheetColumn, flex: 1 },
-  body: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
+  column: { ...sheetColumn, flexGrow: 1 },
+  body: { flexGrow: 1 },
   footer: { gap: Spacing.three },
   pill: {
     flexDirection: 'row',

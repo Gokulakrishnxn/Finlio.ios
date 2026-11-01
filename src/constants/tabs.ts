@@ -1,8 +1,8 @@
 import type { AndroidSymbol, SFSymbol } from 'expo-symbols';
 
 export type TabDef = {
-  name: 'index' | 'expenses' | 'analytics' | 'settings';
-  href: '/' | '/expenses' | '/analytics' | '/settings';
+  name: 'index' | 'expenses' | 'split' | 'analytics' | 'settings';
+  href: '/' | '/expenses' | '/split' | '/analytics' | '/settings';
   label: string;
   // Outline when idle, filled when selected (HIG: Tab bars).
   sf: { default: SFSymbol; selected: SFSymbol };
@@ -17,6 +17,13 @@ export const Tabs: TabDef[] = [
     label: 'Expenses',
     sf: { default: 'wallet.bifold', selected: 'wallet.bifold.fill' },
     md: 'wallet',
+  },
+  {
+    name: 'split',
+    href: '/split',
+    label: 'Split',
+    sf: { default: 'person.2', selected: 'person.2.fill' },
+    md: 'group',
   },
   {
     name: 'analytics',

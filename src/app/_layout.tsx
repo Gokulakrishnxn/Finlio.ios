@@ -30,6 +30,10 @@ export default function RootLayout() {
             <Stack.Screen name="import" options={{ presentation: 'modal' }} />
             <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
             <Stack.Screen name="subscription" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="category" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="split/[id]" />
+            <Stack.Screen name="split/new" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="split/expense" options={{ presentation: 'modal' }} />
           </Stack.Protected>
           {/* Reachable from onboarding too. */}
           <Stack.Screen name="terms" options={{ presentation: 'modal' }} />

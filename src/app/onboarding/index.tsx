@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { FinlioWordmark } from '@/components/finlio-logo';
 import { OnboardingPage, PillButton } from '@/components/onboarding';
@@ -13,6 +13,7 @@ import { googleAvailable, signInWithGoogle } from '@/lib/google-auth';
 export default function WelcomeScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const { width } = useWindowDimensions();
 
   const google = async () => {
     setMessage(null);
@@ -88,7 +89,7 @@ export default function WelcomeScreen() {
       <View style={[styles.ring, styles.ringBottom]} pointerEvents="none" />
 
       <View style={styles.hero}>
-        <FinlioWordmark width={260} />
+        <FinlioWordmark width={Math.min(260, Math.max(140, width - Spacing.three * 2 - 32))} />
         <ThemedText style={styles.tagline}>See where your money goes.</ThemedText>
       </View>
     </OnboardingPage>

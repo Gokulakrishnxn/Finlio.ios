@@ -1,6 +1,12 @@
 import { Tabs, TabList, TabTrigger, TabSlot, type TabTriggerSlotProps } from 'expo-router/ui';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type GestureResponderEvent,
+} from 'react-native';
 import Animated, {
   interpolate,
   interpolateColor,
@@ -27,6 +33,9 @@ const LABEL_GAP = Spacing.two;
 const ACTIVE_FG = '#0B0B0F';
 const IDLE_BG = 'rgba(255,255,255,0.12)';
 const ACTIVE_BG = '#FFFFFF';
+// Five labelled pills don't fit narrow phones; below this the selected tab
+// stays a circle and only its colour changes.
+const LABEL_MIN_WIDTH = 360;
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -71,7 +80,10 @@ function TabButton({
 }: TabTriggerSlotProps & { tab: TabDef }) {
   const theme = useTheme();
   const reduceMotion = useReducedMotion();
-  const [labelWidth, setLabelWidth] = useState(0);
+  const [measuredLabel, setLabelWidth] = useState(0);
+  const showLabel = useWindowDimensions().width >= LABEL_MIN_WIDTH;
+  const labelWidth = showLabel ? measuredLabel : 0;
+  const activePad = showLabel ? ACTIVE_PAD : IDLE_PAD;
 
   const progress = useSharedValue(isFocused ? 1 : 0);
   const pressScale = useSharedValue(1);
@@ -82,7 +94,7 @@ function TabButton({
   }, [isFocused, reduceMotion, progress]);
 
   const pillStyle = useAnimatedStyle(() => ({
-    paddingHorizontal: interpolate(progress.value, [0, 1], [IDLE_PAD, ACTIVE_PAD]),
+    paddingHorizontal: interpolate(progress.value, [0, 1], [IDLE_PAD, activePad]),
     backgroundColor: interpolateColor(progress.value, [0, 1], [IDLE_BG, ACTIVE_BG]),
     transform: [{ scale: pressScale.value }],
   }));
@@ -90,7 +102,7 @@ function TabButton({
   const labelStyle = useAnimatedStyle(() => ({
     // Snap the last fraction so the settled pill shows the whole label.
     width: (progress.value > 0.995 ? 1 : Math.max(0, progress.value)) * labelWidth,
-    marginLeft: Math.max(0, progress.value) * LABEL_GAP,
+    marginLeft: labelWidth ? Math.max(0, progress.value) * LABEL_GAP : 0,
     // Text appears once the pill has room, so it never looks squeezed.
     opacity: interpolate(progress.value, [0.45, 1], [0, 1], 'clamp'),
   }));

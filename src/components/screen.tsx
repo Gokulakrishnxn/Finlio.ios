@@ -41,7 +41,7 @@ export function Screen({ title, subtitle, header, titleAccessory, children }: Pr
         {header ?? (
           <View style={styles.titleBlock}>
             <View style={styles.titleRow}>
-              <ThemedText type="title" accessibilityRole="header">
+              <ThemedText type="title" accessibilityRole="header" style={styles.title}>
                 {title}
               </ThemedText>
               {titleAccessory}
@@ -69,6 +69,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  title: { flexShrink: 1, minWidth: 0 },
   titleBlock: {
     gap: Spacing.half,
     paddingTop: Spacing.three,
