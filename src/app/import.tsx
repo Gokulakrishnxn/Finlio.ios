@@ -20,7 +20,7 @@ import { useMoney } from '@/hooks/use-money';
 import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
 import { GmailAuthError, type BankEmail } from '@/lib/gmail/api';
-import { gmailAvailable } from '@/lib/gmail/auth';
+import { googleAvailable } from '@/lib/google-auth';
 import { formatDay } from '@/lib/format';
 import { categorize, type LearnedCategories } from '@/lib/messages/categorize';
 import {
@@ -271,7 +271,7 @@ function GmailCard({ onEmails }: { onEmails: (emails: BankEmail[], syncedAt: str
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!gmailAvailable) {
+  if (!googleAvailable) {
     return (
       <Section title="Gmail">
         <ThemedText type="small" themeColor="textSecondary">

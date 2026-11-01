@@ -26,6 +26,10 @@ type Account = {
   subscription: SubscriptionState;
   /** ISO 4217 code amounts are shown in. Amounts are not converted when it changes. */
   currency: string;
+  /** True once the first-launch welcome flow has been finished or skipped. */
+  onboarded: boolean;
+  /** How the user signed in on the welcome screen, if they did. */
+  signInMethod?: 'google' | 'phone';
 };
 
 const empty: Account = {
@@ -33,6 +37,7 @@ const empty: Account = {
   profile: { name: user.firstName },
   subscription: {},
   currency: DEFAULT_CURRENCY,
+  onboarded: false,
 };
 let snapshot: Account = empty;
 let loading: Promise<void> | null = null;
@@ -44,8 +49,11 @@ function publish(next: Partial<Account>) {
 }
 
 function save() {
-  const { profile, subscription, currency } = snapshot;
-  return AsyncStorage.setItem(KEY, JSON.stringify({ profile, subscription, currency }));
+  const { profile, subscription, currency, onboarded, signInMethod } = snapshot;
+  return AsyncStorage.setItem(
+    KEY,
+    JSON.stringify({ profile, subscription, currency, onboarded, signInMethod }),
+  );
 }
 
 function load() {
@@ -69,6 +77,24 @@ function subscribe(listener: () => void) {
 export function useAccount(): Account & { status: SubscriptionStatus } {
   const account = useSyncExternalStore(subscribe, () => snapshot, () => empty);
   return { ...account, status: subscriptionStatus(account.subscription) };
+}
+
+export async function completeOnboarding(): Promise<void> {
+  await load();
+  if (snapshot.onboarded) return;
+  publish({ onboarded: true });
+  await save();
+}
+
+/** Fills the profile from the Google account chosen on the welcome screen. */
+export async function signedInWithGoogle(google: { name: string; email: string; photo?: string }) {
+  await load();
+  const previous = snapshot.profile.photoUri;
+  publish({
+    signInMethod: 'google',
+    profile: { name: google.name, email: google.email, photoUri: google.photo ?? previous },
+  });
+  await save();
 }
 
 export async function setCurrency(currency: string): Promise<void> {

@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
 import { fetchBankEmails, GmailAuthError, type BankEmail } from '@/lib/gmail/api';
-import { connectGmail, disconnectGmail, gmailAccessToken } from '@/lib/gmail/auth';
+import { connectGmail, disconnectGmail, gmailAccessToken } from '@/lib/google-auth';
 
 const KEY = 'finlio.gmail.v1';
 
