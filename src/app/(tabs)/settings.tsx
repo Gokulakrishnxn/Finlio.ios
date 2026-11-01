@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
@@ -6,6 +7,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Section } from '@/components/ui';
 import { Brand, MinTouch, Spacing } from '@/constants/theme';
+import { useGmail } from '@/data/gmail-store';
 import { useTheme } from '@/hooks/use-theme';
 import { CURRENCY } from '@/lib/format';
 
@@ -15,12 +17,14 @@ function Row({
   label,
   value,
   toggle,
+  onPress,
 }: {
   icon: IconName;
   color: string;
   label: string;
   value?: string;
   toggle?: { value: boolean; onChange: (v: boolean) => void };
+  onPress?: () => void;
 }) {
   const theme = useTheme();
   const content = (
@@ -53,6 +57,7 @@ function Row({
   return (
     <Pressable
       accessibilityRole="button"
+      onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
       {content}
     </Pressable>
@@ -62,6 +67,7 @@ function Row({
 export default function SettingsScreen() {
   const [faceId, setFaceId] = useState(true);
   const [alerts, setAlerts] = useState(true);
+  const gmail = useGmail();
 
   return (
     <Screen title="Settings">
@@ -87,6 +93,20 @@ export default function SettingsScreen() {
       </Section>
 
       <Section title="Data">
+        <Row
+          icon={{ ios: 'tray.and.arrow.down.fill', android: 'download' }}
+          color="#9B3FE3"
+          label="Import bank messages"
+          value="SMS, UPI, email"
+          onPress={() => router.push('/import')}
+        />
+        <Row
+          icon={{ ios: 'envelope.fill', android: 'mail' }}
+          color="#E5484D"
+          label="Gmail"
+          value={gmail.email ? 'Connected' : 'Not connected'}
+          onPress={() => router.push('/import')}
+        />
         <Row icon={{ ios: 'square.and.arrow.up', android: 'ios_share' }} color="#F2A93B" label="Export data" />
         <Row icon={{ ios: 'hand.raised.fill', android: 'privacy_tip' }} color="#6B6F76" label="Privacy" />
       </Section>

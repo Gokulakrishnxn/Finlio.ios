@@ -9,7 +9,7 @@ import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { StreakBadge } from '@/components/streak-badge';
 import { ThemedText } from '@/components/themed-text';
-import { CircleButton, Section } from '@/components/ui';
+import { Section } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useExpenses } from '@/data/expenses-store';
 import { cards, user } from '@/data/mock';
@@ -31,7 +31,6 @@ export default function HomeScreen() {
       header={
         <View style={styles.header}>
           <View style={styles.toolbar}>
-            <CircleButton label="Menu" icon={{ ios: 'line.3.horizontal', android: 'menu' }} />
             <StreakBadge />
           </View>
           <ThemedText type="title" accessibilityRole="header">
@@ -83,7 +82,7 @@ const styles = StyleSheet.create({
   },
   toolbar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     marginBottom: Spacing.four,
   },
   actions: {

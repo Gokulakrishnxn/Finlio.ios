@@ -5,7 +5,7 @@ import { AddExpenseButton } from '@/components/add-expense-button';
 import { ExpenseRow } from '@/components/expense-row';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Section } from '@/components/ui';
+import { CircleButton, Section } from '@/components/ui';
 import { MinTouch, Radius, Spacing } from '@/constants/theme';
 import { useExpenses } from '@/data/expenses-store';
 import { useTheme } from '@/hooks/use-theme';
@@ -21,7 +21,16 @@ export default function ExpensesScreen() {
     <Screen
       title="Expenses"
       subtitle="Everything you spent this month."
-      titleAccessory={<AddExpenseButton />}>
+      titleAccessory={
+        <View style={styles.titleActions}>
+          <CircleButton
+            label="Import bank messages"
+            icon={{ ios: 'tray.and.arrow.down', android: 'download' }}
+            onPress={() => router.push('/import')}
+          />
+          <AddExpenseButton />
+        </View>
+      }>
       <Section>
         <View style={styles.summary}>
           <ThemedText type="caption" themeColor="textSecondary">
@@ -61,6 +70,7 @@ export default function ExpensesScreen() {
 }
 
 const styles = StyleSheet.create({
+  titleActions: { flexDirection: 'row', gap: Spacing.two },
   summary: { gap: Spacing.one },
   empty: { alignItems: 'center', paddingVertical: Spacing.five },
   center: { textAlign: 'center' },

@@ -29,10 +29,10 @@ export default function StocksScreen() {
           <ThemedText type="caption" themeColor="textSecondary">
             Portfolio value
           </ThemedText>
-          <ThemedText type="money">{formatMoney(summary.value)}</ThemedText>
+          <ThemedText type="money">{formatMoney(summary.value, 'USD')}</ThemedText>
           <View style={styles.inline}>
             <ThemedText type="caption" themeColor="textSecondary">
-              Today {formatMoney(summary.dayChange)}
+              Today {formatMoney(summary.dayChange, 'USD')}
             </ThemedText>
             <Change ratio={summary.dayChangeRatio} />
           </View>
@@ -45,7 +45,7 @@ export default function StocksScreen() {
             key={h.symbol}
             style={styles.row}
             accessible
-            accessibilityLabel={`${h.name}, ${h.shares} shares, ${formatMoney(h.price)}, ${formatPercent(h.change)} today`}>
+            accessibilityLabel={`${h.name}, ${h.shares} shares, ${formatMoney(h.price, 'USD')}, ${formatPercent(h.change)} today`}>
             <View style={styles.flex}>
               <ThemedText type="smallBold">{h.symbol}</ThemedText>
               <ThemedText type="caption" themeColor="textSecondary">
@@ -54,7 +54,7 @@ export default function StocksScreen() {
             </View>
             <View style={styles.end}>
               <ThemedText type="smallBold" style={styles.num}>
-                {formatMoney(h.price)}
+                {formatMoney(h.price, 'USD')}
               </ThemedText>
               <Change ratio={h.change} />
             </View>

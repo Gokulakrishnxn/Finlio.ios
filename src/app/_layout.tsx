@@ -19,6 +19,7 @@ export default function RootLayout() {
           {/* Focused task presented as a sheet over the tabs (HIG: Sheets). */}
           <Stack.Screen name="expense" options={{ presentation: 'modal' }} />
           <Stack.Screen name="streak" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="import" options={{ presentation: 'modal' }} />
         </Stack>
         <UndoToast />
       </ThemeProvider>
