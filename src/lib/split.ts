@@ -10,6 +10,10 @@ export type Member = {
   phone?: string;
   /** When the user last shared an invite for this person. */
   invitedAt?: string;
+  /** The account linked to this person, once they join the shared bill. */
+  userId?: string;
+  /** When they joined through an invite link. */
+  joinedAt?: string;
 };
 
 /** Someone to put on a bill: a typed name, or a person picked from contacts. */
@@ -56,6 +60,8 @@ export type SplitExpense = {
   paidBy: string;
   shares: Share[];
   date: string; // ISO 8601
+  /** The account that added it, on shared bills. */
+  createdBy?: string;
 };
 
 /** How a repayment was made: Google Pay opened from Finlio, or cash and anything else. */
@@ -69,6 +75,8 @@ export type Settlement = {
   amount: number;
   date: string;
   method?: PaymentMethod;
+  /** The account that recorded it, on shared bills. */
+  recordedBy?: string;
 };
 
 export type SplitGroup = {
@@ -81,6 +89,10 @@ export type SplitGroup = {
   expenses: SplitExpense[];
   settlements: Settlement[];
   createdAt: string;
+  /** Last change on this device. */
+  updatedAt?: string;
+  /** The account that owns the bill, once it's in the cloud. Only the owner deletes it. */
+  ownerId?: string;
 };
 
 /** A suggested payment to settle up. */

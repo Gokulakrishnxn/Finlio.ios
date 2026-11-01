@@ -13,6 +13,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Section } from '@/components/ui';
 import { Brand, MinTouch, Radius, Spacing } from '@/constants/theme';
 import { useAccount } from '@/data/account-store';
+import { useAuth } from '@/data/auth-store';
+import { useJoinLink } from '@/data/bill-invites';
 import {
   addMembers,
   deleteGroup,
@@ -56,6 +58,9 @@ export default function SplitGroupScreen() {
   const [picking, setPicking] = useState(false);
   const [inviteIds, setInviteIds] = useState<string[] | null>(null);
   const [paying, setPaying] = useState<PayRequest | null>(null);
+  const { userId } = useAuth();
+  // Fetched when an invite is opened, so the note can carry the join link.
+  const joinLink = useJoinLink(inviteIds ? group : undefined);
 
   if (!ready) return <View style={[styles.flex, { backgroundColor: theme.background }]} />;
   if (!group) {
@@ -79,6 +84,21 @@ export default function SplitGroupScreen() {
   const total = groupTotal(group);
   const others = group.members.filter((m) => !m.me);
   const kind = groupKinds[group.kind];
+  // Bills only on this phone belong to the user; shared bills to whoever made them.
+  const isOwner = !group.ownerId || group.ownerId === userId;
+  const ownsBill = (m: Member) => (group.ownerId ? m.userId === group.ownerId : Boolean(m.me));
+  const role = (m: Member) =>
+    ownsBill(m)
+      ? 'Bill owner'
+      : m.me
+        ? 'You'
+        : m.userId
+          ? 'Joined'
+          : m.invitedAt
+            ? 'Invited'
+            : 'Not invited yet';
+  // Members can remove what they added; the owner can remove anything.
+  const canRemove = (createdBy?: string) => isOwner || !createdBy || createdBy === userId;
 
   const addExpense = () => router.push({ pathname: '/split/expense', params: { group: group.id } });
 
@@ -107,7 +127,7 @@ export default function SplitGroupScreen() {
   };
 
   const inviteTargets = inviteIds
-    ? group.members.filter((m) => inviteIds.includes(m.id) && !m.me)
+    ? group.members.filter((m) => inviteIds.includes(m.id) && !m.me && !m.userId)
     : [];
   const inviteDraft = inviteTargets.length
     ? draftInvite({
@@ -115,6 +135,7 @@ export default function SplitGroupScreen() {
         billName: group.name,
         friendCount: others.length,
         recipients: inviteTargets.map((m) => ({ name: m.name, phone: m.phone })),
+        joinUrl: joinLink,
       })
     : null;
 
@@ -146,13 +167,19 @@ export default function SplitGroupScreen() {
           />
         </Pressable>
         <View style={styles.flex} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Delete bill"
-          onPress={removeGroup}
-          style={[styles.toolbarButton, styles.alignEnd]}>
-          <Icon name={{ ios: 'trash', android: 'delete' }} size={18} color={theme.textSecondary} />
-        </Pressable>
+        {isOwner ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Delete bill"
+            onPress={removeGroup}
+            style={[styles.toolbarButton, styles.alignEnd]}>
+            <Icon
+              name={{ ios: 'trash', android: 'delete' }}
+              size={18}
+              color={theme.textSecondary}
+            />
+          </Pressable>
+        ) : null}
       </View>
 
       <ScrollView
@@ -285,11 +312,7 @@ export default function SplitGroupScreen() {
                     {nameOf(m)}
                   </ThemedText>
                   <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
-                    {m.me
-                      ? 'Bill owner'
-                      : [m.invitedAt ? 'Invited' : 'Not invited yet', m.phone]
-                          .filter(Boolean)
-                          .join(' · ')}
+                    {[role(m), m.me ? undefined : m.phone].filter(Boolean).join(' · ')}
                   </ThemedText>
                 </View>
                 <ThemedText
@@ -313,7 +336,7 @@ export default function SplitGroupScreen() {
                       ? `owes ${money.format(-value)}`
                       : 'settled'}
                 </ThemedText>
-                {!m.me ? (
+                {!m.me && !m.userId ? (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={m.invitedAt ? `Invite ${m.name} again` : `Invite ${m.name}`}
@@ -381,7 +404,11 @@ export default function SplitGroupScreen() {
               group={group}
               expense={expense}
               format={money.format}
-              onLongPress={() => removeExpense(expense.id, expense.title)}
+              onLongPress={
+                canRemove(expense.createdBy)
+                  ? () => removeExpense(expense.id, expense.title)
+                  : undefined
+              }
             />
           ))
         ) : (

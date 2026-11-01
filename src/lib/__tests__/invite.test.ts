@@ -48,6 +48,21 @@ describe('inviteCopy', () => {
     expect(invite.message).not.toContain('Reply if you’re in.');
   });
 
+  test('adds the join link when the bill is shared', () => {
+    const invite = inviteCopy({
+      fromName: 'Nasara',
+      toName: 'Priya',
+      billName: 'Flat',
+      friendCount: 1,
+      joinUrl: 'https://finlio.app/join/abc',
+    });
+    expect(invite.message).toContain(
+      'Join the bill to see it and add expenses:\nhttps://finlio.app/join/abc',
+    );
+    expect(invite.message).not.toContain('Reply if you’re in.');
+    expect(invite.message.endsWith('— Nasara')).toBe(true);
+  });
+
   test('stays honest when the sender or bill has no name', () => {
     const invite = inviteCopy({ fromName: 'You', billName: '  ', friendCount: 1 });
     expect(invite.title).toBe('You’re on a Finlio split');

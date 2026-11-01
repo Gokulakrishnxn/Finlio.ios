@@ -9,7 +9,11 @@ import { Platform } from 'react-native';
 
 import { user } from '@/data/mock';
 import { DEFAULT_CURRENCY } from '@/lib/format';
-import { subscriptionStatus, type SubscriptionState, type SubscriptionStatus } from '@/lib/subscription';
+import {
+  subscriptionStatus,
+  type SubscriptionState,
+  type SubscriptionStatus,
+} from '@/lib/subscription';
 
 const KEY = 'finlio.account.v1';
 
@@ -18,6 +22,14 @@ export type Profile = {
   email?: string;
   /** Local file (or data URL on web) of the chosen profile photo. */
   photoUri?: string;
+};
+
+/** On/off settings from the Settings screen. */
+export type Preferences = {
+  /** Ask for Face ID or fingerprint when Finlio opens. */
+  appLock: boolean;
+  spendingAlerts: boolean;
+  streakReminder: boolean;
 };
 
 type Account = {
@@ -30,6 +42,7 @@ type Account = {
   onboarded: boolean;
   /** How the user signed in on the welcome screen, if they did. */
   signInMethod?: 'google' | 'phone';
+  preferences: Preferences;
 };
 
 const empty: Account = {
@@ -38,6 +51,7 @@ const empty: Account = {
   subscription: {},
   currency: DEFAULT_CURRENCY,
   onboarded: false,
+  preferences: { appLock: false, spendingAlerts: true, streakReminder: true },
 };
 let snapshot: Account = empty;
 let loading: Promise<void> | null = null;
@@ -49,10 +63,10 @@ function publish(next: Partial<Account>) {
 }
 
 function save() {
-  const { profile, subscription, currency, onboarded, signInMethod } = snapshot;
+  const { profile, subscription, currency, onboarded, signInMethod, preferences } = snapshot;
   return AsyncStorage.setItem(
     KEY,
-    JSON.stringify({ profile, subscription, currency, onboarded, signInMethod }),
+    JSON.stringify({ profile, subscription, currency, onboarded, signInMethod, preferences }),
   );
 }
 
@@ -60,7 +74,9 @@ function load() {
   loading ??= (async () => {
     try {
       const raw = await AsyncStorage.getItem(KEY);
-      publish(raw ? (JSON.parse(raw) as Omit<Account, 'ready'>) : {});
+      const saved = raw ? (JSON.parse(raw) as Partial<Omit<Account, 'ready'>>) : {};
+      // Saves from before a preference existed keep its default.
+      publish({ ...saved, preferences: { ...empty.preferences, ...saved.preferences } });
     } catch {
       publish({});
     }
@@ -75,8 +91,18 @@ function subscribe(listener: () => void) {
 }
 
 export function useAccount(): Account & { status: SubscriptionStatus } {
-  const account = useSyncExternalStore(subscribe, () => snapshot, () => empty);
+  const account = useSyncExternalStore(
+    subscribe,
+    () => snapshot,
+    () => empty,
+  );
   return { ...account, status: subscriptionStatus(account.subscription) };
+}
+
+/** The user's name, for places outside React such as cloud sync. */
+export async function profileName(): Promise<string> {
+  await load();
+  return snapshot.profile.name;
 }
 
 export async function completeOnboarding(): Promise<void> {
@@ -94,6 +120,15 @@ export async function signedInWithGoogle(google: { name: string; email: string; 
     signInMethod: 'google',
     profile: { name: google.name, email: google.email, photoUri: google.photo ?? previous },
   });
+  await save();
+}
+
+export async function setPreference<K extends keyof Preferences>(
+  key: K,
+  value: Preferences[K],
+): Promise<void> {
+  await load();
+  publish({ preferences: { ...snapshot.preferences, [key]: value } });
   await save();
 }
 

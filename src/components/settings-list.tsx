@@ -23,7 +23,11 @@ export function SettingsGroup({
   return (
     <View style={styles.group}>
       {title ? (
-        <ThemedText type="caption" themeColor="textSecondary" style={styles.header} accessibilityRole="header">
+        <ThemedText
+          type="caption"
+          themeColor="textSecondary"
+          style={styles.header}
+          accessibilityRole="header">
           {title.toUpperCase()}
         </ThemedText>
       ) : null}
@@ -70,14 +74,19 @@ export function SettingsRow({
       <View style={[styles.badge, { backgroundColor: color }]}>
         <Icon name={icon} size={16} color="#FFFFFF" />
       </View>
-      <ThemedText style={[styles.label, destructive && { color: Brand.negative }]} numberOfLines={1}>
+      <ThemedText
+        style={[styles.label, destructive && { color: Brand.negative }]}
+        numberOfLines={1}>
         {label}
       </ThemedText>
       {toggle ? (
         <Switch
+          style={styles.switch}
           value={toggle.value}
           onValueChange={toggle.onChange}
-          trackColor={{ true: Brand.positive }}
+          // An explicit off track, or it vanishes against dark cards.
+          trackColor={{ true: Brand.positive, false: 'rgba(120,120,128,0.32)' }}
+          thumbColor="#FFFFFF"
           accessibilityLabel={label}
         />
       ) : (
@@ -87,23 +96,37 @@ export function SettingsRow({
               {value}
             </ThemedText>
           ) : null}
-          <Icon
-            name={{ ios: 'chevron.right', android: 'chevron_right' }}
-            size={13}
-            color={theme.textSecondary}
-          />
+          {onPress ? (
+            <Icon
+              name={{ ios: 'chevron.right', android: 'chevron_right' }}
+              size={13}
+              color={theme.textSecondary}
+            />
+          ) : null}
         </View>
       )}
     </>
   );
 
-  if (toggle) return <View style={styles.row}>{content}</View>;
+  // Rows with nothing to open (a toggle, or a feature that isn't ready) aren't buttons.
+  if (toggle || !onPress)
+    return (
+      <View
+        style={styles.row}
+        accessible={!toggle}
+        accessibilityLabel={!toggle && value ? `${label}, ${value}` : undefined}>
+        {content}
+      </View>
+    );
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={value ? `${label}, ${value}` : label}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.backgroundSelected }]}>
+      style={({ pressed }) => [
+        styles.row,
+        pressed && { backgroundColor: theme.backgroundSelected },
+      ]}>
       {content}
     </Pressable>
   );
@@ -130,6 +153,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: { flexShrink: 1 },
+  switch: { marginLeft: 'auto' },
   trailing: {
     flex: 1,
     flexDirection: 'row',
