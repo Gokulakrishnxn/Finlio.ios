@@ -92,3 +92,5 @@ export const MinTouch = 44;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+/** Forms and sheets stay a comfortable column on iPad, landscape and the web. */
+export const SheetMaxWidth = 640;

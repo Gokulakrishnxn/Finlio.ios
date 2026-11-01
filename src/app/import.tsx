@@ -17,6 +17,7 @@ import {
 import { linkGmail, markGmailSynced, syncGmail, unlinkGmail, useGmail } from '@/data/gmail-store';
 import { CategoryMeta, categories, type Category, type ExpenseSource } from '@/data/mock';
 import { useMoney } from '@/hooks/use-money';
+import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
 import { GmailAuthError, type BankEmail } from '@/lib/gmail/api';
 import { gmailAvailable } from '@/lib/gmail/auth';
@@ -147,11 +148,13 @@ function Toolbar({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const sides = useSheetSides();
   const enabled = !!onTrailing;
   return (
     <View
       style={[
         styles.toolbar,
+        sides,
         { paddingTop: Platform.OS === 'ios' ? Spacing.three : insets.top + Spacing.two },
       ]}>
       <Pressable accessibilityRole="button" onPress={onLeading} style={styles.toolbarButton}>
@@ -189,6 +192,7 @@ function PasteStep({
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const sides = useSheetSides();
 
   const [pasteError, setPasteError] = useState<string | null>(null);
   const paste = async () => {
@@ -216,7 +220,7 @@ function PasteStep({
         style={styles.flex}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
+        contentContainerStyle={[styles.content, sides, { paddingBottom: insets.bottom + Spacing.five }]}>
         <ThemedText type="small" themeColor="textSecondary">
           Paste bank SMS, UPI alerts or bank emails. Finlio reads the amount and payee and
           suggests a category. Messages stay on this device.
@@ -400,6 +404,7 @@ function ReviewStep({ batch, result, onBack }: { batch: Batch; result: Review; o
   const theme = useTheme();
   const money = useMoney();
   const insets = useSafeAreaInsets();
+  const sides = useSheetSides();
   const { candidates } = result;
 
   const [excluded, setExcluded] = useState<Set<number>>(() => new Set());
@@ -467,7 +472,7 @@ function ReviewStep({ batch, result, onBack }: { batch: Batch; result: Review; o
       />
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
+        contentContainerStyle={[styles.content, sides, { paddingBottom: insets.bottom + Spacing.five }]}>
         {candidates.length === 0 ? (
           <Section style={styles.empty}>
             <ThemedText type="headline">No expenses found</ThemedText>
@@ -602,12 +607,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.two,
+    ...sheetColumn,
   },
   toolbarButton: { minWidth: 64, minHeight: MinTouch, justifyContent: 'center' },
   toolbarEnd: { alignItems: 'flex-end' },
-  content: { paddingHorizontal: Spacing.three, gap: Spacing.three },
+  content: { ...sheetColumn, gap: Spacing.three },
   primaryButton: {
     flexDirection: 'row',
     gap: Spacing.two,

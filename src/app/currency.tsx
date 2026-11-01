@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { MinTouch, Radius, Spacing } from '@/constants/theme';
 import { setCurrency, useAccount } from '@/data/account-store';
 import { currencies, currencyInfo, popularCurrencies, type CurrencyInfo } from '@/data/currencies';
+import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
 import { currencySymbol } from '@/lib/format';
 
@@ -21,6 +22,7 @@ const matches = (c: CurrencyInfo, q: string) =>
 export default function CurrencyScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const sides = useSheetSides();
   const { currency } = useAccount();
   const [query, setQuery] = useState('');
 
@@ -42,6 +44,7 @@ export default function CurrencyScreen() {
       <View
         style={[
           styles.toolbar,
+          sides,
           { paddingTop: Platform.OS === 'ios' ? Spacing.three : insets.top + Spacing.two },
         ]}>
         <View style={styles.toolbarSide} />
@@ -55,19 +58,21 @@ export default function CurrencyScreen() {
         </Pressable>
       </View>
 
-      <View style={[styles.search, { backgroundColor: theme.backgroundElement }]}>
-        <Icon name={{ ios: 'magnifyingglass', android: 'search' }} size={16} color={theme.textSecondary} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search currency or country"
-          placeholderTextColor={theme.textSecondary}
-          accessibilityLabel="Search currencies"
-          autoCorrect={false}
-          clearButtonMode="while-editing"
-          returnKeyType="search"
-          style={[styles.searchInput, { color: theme.text }]}
-        />
+      <View style={[styles.searchColumn, sides]}>
+        <View style={[styles.search, { backgroundColor: theme.backgroundElement }]}>
+          <Icon name={{ ios: 'magnifyingglass', android: 'search' }} size={16} color={theme.textSecondary} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search currency or country"
+            placeholderTextColor={theme.textSecondary}
+            accessibilityLabel="Search currencies"
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+            returnKeyType="search"
+            style={[styles.searchInput, { color: theme.text }]}
+          />
+        </View>
       </View>
 
       <SectionList
@@ -77,7 +82,7 @@ export default function CurrencyScreen() {
         keyboardDismissMode="on-drag"
         stickySectionHeadersEnabled={false}
         initialNumToRender={24}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + Spacing.five }]}
+        contentContainerStyle={[styles.list, sides, { paddingBottom: insets.bottom + Spacing.five }]}
         ListHeaderComponent={
           <ThemedText type="caption" themeColor="textSecondary" style={styles.note}>
             Changes how amounts are shown. Existing expenses keep their numbers and aren’t converted.
@@ -144,8 +149,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.two,
+    ...sheetColumn,
   },
   toolbarSide: { minWidth: 64, minHeight: MinTouch, justifyContent: 'center' },
   end: { alignItems: 'flex-end' },
@@ -153,13 +158,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    marginHorizontal: Spacing.three,
     paddingHorizontal: Spacing.three,
     minHeight: 40,
     borderRadius: Radius.pill,
   },
   searchInput: { flex: 1, fontSize: 17, paddingVertical: Spacing.two, outlineWidth: 0 },
-  list: { paddingHorizontal: Spacing.three },
+  searchColumn: { ...sheetColumn },
+  list: { ...sheetColumn },
   note: { paddingHorizontal: Spacing.three, paddingTop: Spacing.three },
   empty: { textAlign: 'center', paddingTop: Spacing.five },
   sectionHeader: {

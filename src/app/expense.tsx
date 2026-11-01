@@ -1,13 +1,21 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateField } from '@/components/date-field';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Section } from '@/components/ui';
-import { Brand, MinTouch, Radius, Spacing } from '@/constants/theme';
+import { Brand, MinTouch, Radius, SheetMaxWidth, Spacing } from '@/constants/theme';
 import {
   addExpense,
   deleteExpense,
@@ -16,11 +24,17 @@ import {
 } from '@/data/expenses-store';
 import { CategoryMeta, categories, type Category, type Expense } from '@/data/mock';
 import { useMoney } from '@/hooks/use-money';
+import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
 import { parseAmount } from '@/lib/format';
 
 // Opened via deep link there is nothing to go back to, so land on Home.
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
+// Amount field sizing: digits are about 0.6em wide in the bold system font.
+const MAX_AMOUNT_SIZE = 48;
+const MIN_AMOUNT_SIZE = 28;
+const CHAR_WIDTH = 0.6;
 
 const amountToText = (amount: number) =>
   Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
@@ -42,6 +56,8 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
   const theme = useTheme();
   const money = useMoney();
   const insets = useSafeAreaInsets();
+  const sides = useSheetSides();
+  const { width: windowWidth } = useWindowDimensions();
   const editing = existing !== undefined;
 
   const [amountText, setAmountText] = useState(existing ? amountToText(existing.amount) : '');
@@ -82,12 +98,23 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
 
   const inputStyle = [styles.input, { color: theme.text }];
 
+  // Shrink the amount as digits are added so it always fits beside its
+  // symbol, from a 320pt iPhone SE up to the capped column on iPad.
+  const column =
+    Math.min(windowWidth - insets.left - insets.right, SheetMaxWidth) - Spacing.three * 2;
+  const chars = Math.max(4, amountText.length + 1);
+  const amountSize = Math.max(
+    MIN_AMOUNT_SIZE,
+    Math.min(MAX_AMOUNT_SIZE, column / ((chars + money.symbol.length) * CHAR_WIDTH)),
+  );
+
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
       {/* Sheet toolbar: Cancel on the leading side, the confirming action trailing. */}
       <View
         style={[
           styles.toolbar,
+          sides,
           { paddingTop: Platform.OS === 'ios' ? Spacing.three : insets.top + Spacing.two },
         ]}>
         <Pressable accessibilityRole="button" onPress={close} style={styles.toolbarButton}>
@@ -112,9 +139,12 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
         style={styles.flex}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
+        contentContainerStyle={[styles.content, sides, { paddingBottom: insets.bottom + Spacing.five }]}>
         <View style={styles.amountRow}>
-          <ThemedText type="money" themeColor="textSecondary">
+          <ThemedText
+            type="money"
+            themeColor="textSecondary"
+            style={{ fontSize: amountSize * 0.75, lineHeight: amountSize * 0.9 }}>
             {money.symbol}
           </ThemedText>
           <TextInput
@@ -128,7 +158,11 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
             // Size to the digits so the amount stays centered with its currency symbol.
             style={[
               styles.amountInput,
-              { color: theme.text, width: Math.max(4, amountText.length + 1) * 28 },
+              {
+                color: theme.text,
+                fontSize: amountSize,
+                width: Math.min(column, chars * amountSize * CHAR_WIDTH),
+              },
             ]}
           />
         </View>
@@ -227,8 +261,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.two,
+    ...sheetColumn,
   },
   toolbarButton: {
     minWidth: 64,
@@ -237,8 +271,8 @@ const styles = StyleSheet.create({
   },
   toolbarEnd: { alignItems: 'flex-end' },
   content: {
-    paddingHorizontal: Spacing.three,
     gap: Spacing.three,
+    ...sheetColumn,
   },
   amountRow: {
     flexDirection: 'row',
@@ -248,7 +282,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.four,
   },
   amountInput: {
-    fontSize: 48,
     fontWeight: 700,
     fontVariant: ['tabular-nums'],
     padding: 0,

@@ -4,8 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Brand, MaxContentWidth, MinTouch, Radius, Spacing } from '@/constants/theme';
+import { Brand, MinTouch, Radius, Spacing } from '@/constants/theme';
 import { DEVELOPER_EMAIL, EFFECTIVE_DATE, type LegalDocument } from '@/content/legal';
+import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
@@ -14,6 +15,7 @@ const close = () => (router.canGoBack() ? router.back() : router.replace('/setti
 export function LegalDocumentScreen({ document }: { document: LegalDocument }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const sides = useSheetSides();
 
   const email = () =>
     void Linking.openURL(`mailto:${DEVELOPER_EMAIL}?subject=${encodeURIComponent(`Finlio ${document.title}`)}`);
@@ -23,6 +25,7 @@ export function LegalDocumentScreen({ document }: { document: LegalDocument }) {
       <View
         style={[
           styles.toolbar,
+          sides,
           { paddingTop: Platform.OS === 'ios' ? Spacing.three : insets.top + Spacing.two },
         ]}>
         <ThemedText type="headline" numberOfLines={1}>
@@ -36,7 +39,7 @@ export function LegalDocumentScreen({ document }: { document: LegalDocument }) {
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.five }]}>
+        contentContainerStyle={[styles.scroll, sides, { paddingBottom: insets.bottom + Spacing.five }]}>
         <View style={styles.inner}>
           <View style={styles.header}>
             <ThemedText type="title" accessibilityRole="header">
@@ -126,13 +129,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.two,
+    ...sheetColumn,
   },
   done: { minWidth: 64, minHeight: MinTouch, alignItems: 'flex-end', justifyContent: 'center' },
-  scroll: { alignItems: 'center', paddingHorizontal: Spacing.three },
+  scroll: { alignItems: 'center' },
   // Long text reads best in a narrower column on iPad and the web.
-  inner: { width: '100%', maxWidth: Math.min(680, MaxContentWidth), gap: Spacing.four },
+  inner: { ...sheetColumn, gap: Spacing.four },
   header: { gap: Spacing.two, paddingTop: Spacing.two },
   datePill: {
     alignSelf: 'flex-start',

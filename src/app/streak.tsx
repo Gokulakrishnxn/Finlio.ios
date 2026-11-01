@@ -7,6 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Section } from '@/components/ui';
 import { Brand, MinTouch, Radius, Spacing } from '@/constants/theme';
 import { checkInNoSpend, useExpenses, useStreak } from '@/data/expenses-store';
+import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
 import { LOCALE } from '@/lib/format';
 import { LIT_AFTER_DAYS, addDays, dayKey, hoursLeftToday, type Streak } from '@/lib/streak';
@@ -29,6 +30,7 @@ function statusLine(s: Streak): string {
 export default function StreakScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const sides = useSheetSides();
   const streak = useStreak();
   const { loggedDays } = useExpenses();
   const logged = new Set(loggedDays);
@@ -40,6 +42,7 @@ export default function StreakScreen() {
       <View
         style={[
           styles.toolbar,
+          sides,
           { paddingTop: Platform.OS === 'ios' ? Spacing.three : insets.top + Spacing.two },
         ]}>
         <Pressable accessibilityRole="button" onPress={close} style={styles.done}>
@@ -50,7 +53,7 @@ export default function StreakScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
+        contentContainerStyle={[styles.content, sides, { paddingBottom: insets.bottom + Spacing.five }]}>
         <View
           style={styles.hero}
           accessible
@@ -158,10 +161,10 @@ const styles = StyleSheet.create({
   toolbar: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    paddingHorizontal: Spacing.three,
+    ...sheetColumn,
   },
   done: { minHeight: MinTouch, minWidth: 64, alignItems: 'flex-end', justifyContent: 'center' },
-  content: { paddingHorizontal: Spacing.three, gap: Spacing.three },
+  content: { ...sheetColumn, gap: Spacing.three },
   hero: { alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.three },
   bigCount: { fontSize: 56, lineHeight: 64 },
   center: { textAlign: 'center', paddingHorizontal: Spacing.four },

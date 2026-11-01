@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Section } from '@/components/ui';
 import { Brand, MinTouch, Spacing } from '@/constants/theme';
 import { removeProfilePhoto, updateProfile, useAccount, type Profile } from '@/data/account-store';
+import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
@@ -22,6 +23,7 @@ export default function ProfileScreen() {
 function ProfileForm({ profile }: { profile: Profile }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const sides = useSheetSides();
   const [name, setName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email ?? '');
 
@@ -39,6 +41,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
       <View
         style={[
           styles.toolbar,
+          sides,
           { paddingTop: Platform.OS === 'ios' ? Spacing.three : insets.top + Spacing.two },
         ]}>
         <Pressable accessibilityRole="button" onPress={close} style={styles.toolbarButton}>
@@ -62,7 +65,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
+        contentContainerStyle={[styles.content, sides, { paddingBottom: insets.bottom + Spacing.five }]}>
         <View style={styles.photo}>
           <Pressable
             accessibilityRole="button"
@@ -134,12 +137,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.two,
+    ...sheetColumn,
   },
   toolbarButton: { minWidth: 64, minHeight: MinTouch, justifyContent: 'center' },
   toolbarEnd: { alignItems: 'flex-end' },
-  content: { paddingHorizontal: Spacing.three, gap: Spacing.three },
+  content: { ...sheetColumn, gap: Spacing.three },
   photo: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.four },
   photoActions: { flexDirection: 'row', gap: Spacing.four },
   form: { gap: 0, paddingVertical: Spacing.one },

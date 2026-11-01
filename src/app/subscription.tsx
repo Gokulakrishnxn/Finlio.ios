@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Section } from '@/components/ui';
 import { Brand, MinTouch, Radius, Spacing } from '@/constants/theme';
 import { cancelSubscription, startTrial, useAccount } from '@/data/account-store';
+import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDay, formatMoney } from '@/lib/format';
 import { PRO_PRICE_INR, TRIAL_DAYS, trialEnd } from '@/lib/subscription';
@@ -47,6 +48,7 @@ const FEATURES: { icon: IconName; title: string; body: string }[] = [
 export default function SubscriptionScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const sides = useSheetSides();
   const { ready, status } = useAccount();
   const [busy, setBusy] = useState(false);
 
@@ -70,6 +72,7 @@ export default function SubscriptionScreen() {
       <View
         style={[
           styles.toolbar,
+          sides,
           { paddingTop: Platform.OS === 'ios' ? Spacing.three : insets.top + Spacing.two },
         ]}>
         <Pressable
@@ -81,7 +84,7 @@ export default function SubscriptionScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
+      <ScrollView contentContainerStyle={[styles.content, sides, { paddingBottom: insets.bottom + Spacing.five }]}>
         <View style={styles.hero}>
           <View style={styles.crown}>
             <Icon name={{ ios: 'crown.fill', android: 'workspace_premium' }} size={34} color={Brand.yellow} />
@@ -289,7 +292,7 @@ const styles = StyleSheet.create({
   toolbar: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    paddingHorizontal: Spacing.three,
+    ...sheetColumn,
   },
   closeButton: {
     width: 32,
@@ -299,7 +302,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     margin: (MinTouch - 32) / 2,
   },
-  content: { paddingHorizontal: Spacing.three, gap: Spacing.three },
+  content: { ...sheetColumn, gap: Spacing.three },
   hero: { alignItems: 'center', gap: Spacing.two, paddingBottom: Spacing.two },
   crown: {
     width: 72,
