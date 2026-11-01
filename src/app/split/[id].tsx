@@ -4,9 +4,10 @@ import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AddFromContacts, ContactPicker } from '@/components/contact-picker';
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { InviteSheet } from '@/components/invite-sheet';
-import { ActivityCard, MemberAvatar } from '@/components/split';
+import { PaySheet, type PayRequest } from '@/components/pay-sheet';
+import { ActivityCard, MemberAvatar, groupColor } from '@/components/split';
 import { ThemedText } from '@/components/themed-text';
 import { Section } from '@/components/ui';
 import { Brand, MinTouch, Radius, Spacing } from '@/constants/theme';
@@ -16,21 +17,35 @@ import {
   deleteGroup,
   deleteSplitExpense,
   markInvited,
-  recordSettlement,
   useSplitGroup,
 } from '@/data/split-store';
 import { useMoney } from '@/hooks/use-money';
 import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
-import { useTheme } from '@/hooks/use-theme';
+import { ForcedColorScheme, useTheme } from '@/hooks/use-theme';
 import { confirm } from '@/lib/confirm';
 import { formatDay } from '@/lib/format';
 import { draftInvite } from '@/lib/invite';
-import { balances, cleanName, groupKinds, groupTotal, meIn, settleUp, type Member } from '@/lib/split';
+import {
+  balances,
+  cleanName,
+  groupKinds,
+  groupTotal,
+  meIn,
+  settleUp,
+  type Member,
+  type PaymentMethod,
+} from '@/lib/split';
+import { upiApps } from '@/lib/upi';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/split'));
 const nameOf = (m: Member | undefined) => (m ? (m.me ? 'You' : m.name) : 'Someone');
+const INK = '#0B0B0F';
+const methodLabel = (method?: PaymentMethod) =>
+  !method || method === 'cash'
+    ? 'Cash / other'
+    : (upiApps.find((a) => a.id === method)?.label ?? 'UPI');
 
-/** One split bill: people, who owes whom, and the expenses behind it. */
+/** One split bill: where everyone stands, how to settle, people and expenses. */
 export default function SplitGroupScreen() {
   const theme = useTheme();
   const money = useMoney();
@@ -42,6 +57,7 @@ export default function SplitGroupScreen() {
   const [newPerson, setNewPerson] = useState('');
   const [picking, setPicking] = useState(false);
   const [inviteIds, setInviteIds] = useState<string[] | null>(null);
+  const [paying, setPaying] = useState<PayRequest | null>(null);
 
   if (!ready) return <View style={[styles.flex, { backgroundColor: theme.background }]} />;
   if (!group) {
@@ -63,17 +79,10 @@ export default function SplitGroupScreen() {
   const me = meIn(group);
   const mine = me ? (net.get(me.id) ?? 0) : 0;
   const total = groupTotal(group);
+  const others = group.members.filter((m) => !m.me);
+  const kind = groupKinds[group.kind];
 
   const addExpense = () => router.push({ pathname: '/split/expense', params: { group: group.id } });
-
-  const settle = async (from: string, to: string, amount: number) => {
-    const ok = await confirm(
-      'Record payment?',
-      `${nameOf(member(from))} paid ${nameOf(member(to))} ${money.format(amount)} outside Finlio.`,
-      'Record',
-    );
-    if (ok) await recordSettlement(group.id, { from, to, amount });
-  };
 
   const removeExpense = async (expenseId: string, title: string) => {
     if (
@@ -99,7 +108,6 @@ export default function SplitGroupScreen() {
     await addMembers(group.id, [{ name: person }]);
   };
 
-  const others = group.members.filter((m) => !m.me);
   const inviteTargets = inviteIds
     ? group.members.filter((m) => inviteIds.includes(m.id) && !m.me)
     : [];
@@ -111,6 +119,14 @@ export default function SplitGroupScreen() {
         recipients: inviteTargets.map((m) => ({ name: m.name, phone: m.phone })),
       })
     : null;
+
+  const status = !group.expenses.length
+    ? 'Add the first expense'
+    : mine > 0
+      ? `You get back ${money.format(mine)}`
+      : mine < 0
+        ? `You owe ${money.format(-mine)}`
+        : 'You’re all settled up';
 
   return (
     <View style={[styles.flex, { backgroundColor: theme.background }]}>
@@ -131,13 +147,7 @@ export default function SplitGroupScreen() {
             color={theme.text}
           />
         </Pressable>
-        <ThemedText
-          type="headline"
-          numberOfLines={1}
-          style={styles.toolbarTitle}
-          accessibilityRole="header">
-          {group.name}
-        </ThemedText>
+        <View style={styles.flex} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Delete bill"
@@ -153,120 +163,143 @@ export default function SplitGroupScreen() {
           sides,
           { paddingBottom: insets.bottom + Spacing.five },
         ]}>
-        {/* People in a dashed ring, with the add button on its edge (from the design). */}
-        <View style={styles.hero}>
-          <View style={[styles.namePill, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="caption">
-              {groupKinds[group.kind].emoji} {groupKinds[group.kind].label}
-            </ThemedText>
-          </View>
-          <View style={[styles.ring, { borderColor: theme.separator }]}>
-            <View style={styles.cluster}>
-              {group.members.slice(0, 6).map((m) => (
-                <View key={m.id} style={styles.clusterItem}>
-                  <MemberAvatar member={m} size={52} />
-                </View>
-              ))}
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add expense"
-              onPress={addExpense}
-              style={({ pressed }) => [
-                styles.fab,
-                { backgroundColor: theme.tint },
-                pressed && styles.pressed,
-              ]}>
-              <Icon name={{ ios: 'plus', android: 'add' }} size={22} color="#FFFFFF" />
-            </Pressable>
-          </View>
-          <View style={styles.summary}>
-            <ThemedText type="caption" themeColor="textSecondary">
-              Total spent
-            </ThemedText>
-            <ThemedText style={styles.total} numberOfLines={1} adjustsFontSizeToFit>{money.format(total)}</ThemedText>
-            <ThemedText
-              type="smallBold"
-              style={{
-                color: mine > 0 ? Brand.positive : mine < 0 ? Brand.negative : theme.textSecondary,
-              }}>
-              {mine > 0
-                ? `You get back ${money.format(mine)}`
-                : mine < 0
-                  ? `You owe ${money.format(-mine)}`
-                  : group.expenses.length
-                    ? 'You’re all settled up'
-                    : 'Add the first expense'}
-            </ThemedText>
-          </View>
+        <ForcedColorScheme value="dark">
+          <Hero
+            emoji={kind.emoji}
+            color={groupColor(group)}
+            name={group.name}
+            detail={`${kind.label} · ${group.members.length} people`}
+            total={money.format(total)}
+            status={status}
+            statusColor={mine > 0 ? Brand.positive : mine < 0 ? '#FF6B6F' : undefined}
+            members={group.members}
+          />
+        </ForcedColorScheme>
+
+        <View style={styles.actions}>
+          <QuickAction
+            label="Add expense"
+            icon={{ ios: 'plus', android: 'add' }}
+            primary
+            onPress={addExpense}
+          />
+          <QuickAction
+            label="Invite"
+            icon={{ ios: 'paperplane', android: 'send' }}
+            disabled={!others.length}
+            onPress={() => setInviteIds(others.map((m) => m.id))}
+          />
+          <QuickAction
+            label="Settle up"
+            icon={{ ios: 'indianrupeesign.circle', android: 'currency_rupee' }}
+            disabled={!transfers.length}
+            onPress={() => {
+              const first =
+                transfers.find((t) => t.from === me?.id) ??
+                transfers.find((t) => t.to === me?.id) ??
+                transfers[0];
+              if (first)
+                setPaying({
+                  group,
+                  from: member(first.from)!,
+                  to: member(first.to)!,
+                  amount: first.amount,
+                });
+            }}
+          />
         </View>
 
         {transfers.length ? (
-          <Section title="Settle Up">
-            {transfers.map((t) => (
-              <View key={`${t.from}-${t.to}`} style={styles.transfer}>
-                <View style={styles.pair}>
-                  <MemberAvatar member={member(t.from)!} size={32} />
-                  <Icon
-                    name={{ ios: 'arrow.right', android: 'arrow_forward' }}
-                    size={12}
-                    color={theme.textSecondary}
-                  />
-                  <MemberAvatar member={member(t.to)!} size={32} />
+          <Section title="Settle up">
+            {transfers.map((t) => {
+              const from = member(t.from)!;
+              const to = member(t.to)!;
+              const iPay = from.me;
+              const iCollect = to.me;
+              return (
+                <View key={`${t.from}-${t.to}`} style={styles.transfer}>
+                  <View style={styles.pair}>
+                    <MemberAvatar member={from} size={32} />
+                    <View style={[styles.pairArrow, { backgroundColor: theme.backgroundElement }]}>
+                      <Icon
+                        name={{ ios: 'arrow.right', android: 'arrow_forward' }}
+                        size={10}
+                        color={theme.textSecondary}
+                      />
+                    </View>
+                    <MemberAvatar member={to} size={32} />
+                  </View>
+                  <View style={styles.flex}>
+                    <ThemedText type="smallBold" numberOfLines={1}>
+                      {iPay ? `You pay ${to.name}` : `${from.name} pays ${nameOf(to)}`}
+                    </ThemedText>
+                    <ThemedText
+                      type="caption"
+                      numberOfLines={1}
+                      style={[
+                        styles.tabular,
+                        {
+                          color: iPay
+                            ? Brand.negative
+                            : iCollect
+                              ? Brand.positive
+                              : theme.textSecondary,
+                        },
+                      ]}>
+                      {money.format(t.amount)}
+                    </ThemedText>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      iPay
+                        ? `Pay ${to.name} ${money.format(t.amount)}`
+                        : iCollect
+                          ? `Request ${money.format(t.amount)} from ${from.name}`
+                          : `Mark that ${from.name} paid ${to.name}`
+                    }
+                    onPress={() => setPaying({ group, from, to, amount: t.amount })}
+                    style={({ pressed }) => [
+                      styles.settle,
+                      { backgroundColor: iPay ? theme.text : theme.backgroundSelected },
+                      pressed && styles.pressed,
+                    ]}>
+                    <ThemedText
+                      type="smallBold"
+                      style={{ color: iPay ? theme.background : theme.text }}>
+                      {iPay ? 'Pay' : iCollect ? 'Request' : 'Mark paid'}
+                    </ThemedText>
+                  </Pressable>
                 </View>
-                <View style={styles.flex}>
-                  <ThemedText type="smallBold" numberOfLines={1}>
-                    {nameOf(member(t.from))}
-                  </ThemedText>
-                  <ThemedText
-                    type="caption"
-                    themeColor="textSecondary"
-                    numberOfLines={1}
-                    style={styles.tabular}>
-                    {member(t.from)?.me ? 'pay' : 'pays'} {nameOf(member(t.to))} ·{' '}
-                    {money.format(t.amount)}
-                  </ThemedText>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Record that ${nameOf(member(t.from))} paid ${nameOf(member(t.to))} ${money.format(t.amount)}`}
-                  onPress={() => settle(t.from, t.to, t.amount)}
-                  style={({ pressed }) => [
-                    styles.settle,
-                    { backgroundColor: theme.text },
-                    pressed && styles.pressed,
-                  ]}>
-                  <ThemedText type="smallBold" style={{ color: theme.background }}>
-                    Settle
-                  </ThemedText>
-                </Pressable>
-              </View>
-            ))}
+              );
+            })}
           </Section>
         ) : null}
 
-        <Section
-          title="People"
-          action={others.length ? 'Invite all' : undefined}
-          onAction={() => setInviteIds(others.map((m) => m.id))}>
+        <Section title="People">
           {group.members.map((m) => {
             const value = net.get(m.id) ?? 0;
             return (
               <View key={m.id} style={styles.person}>
-                <MemberAvatar member={m} size={36} />
+                <MemberAvatar member={m} size={40} />
                 <View style={styles.flex}>
-                  <ThemedText numberOfLines={1}>{nameOf(m)}</ThemedText>
-                  {!m.me && (m.invitedAt || m.phone) ? (
-                    <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
-                      {[m.invitedAt ? 'Invited' : null, m.phone].filter(Boolean).join(' · ')}
-                    </ThemedText>
-                  ) : null}
+                  <ThemedText type="smallBold" numberOfLines={1}>
+                    {nameOf(m)}
+                  </ThemedText>
+                  <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
+                    {m.me
+                      ? 'Bill owner'
+                      : [m.invitedAt ? 'Invited' : 'Not invited yet', m.phone, m.upi]
+                          .filter(Boolean)
+                          .join(' · ')}
+                  </ThemedText>
                 </View>
                 <ThemedText
-                  type="small"
+                  type="caption"
                   numberOfLines={1}
                   style={[
                     styles.tabular,
+                    styles.personBalance,
                     {
                       color:
                         value > 0
@@ -277,7 +310,7 @@ export default function SplitGroupScreen() {
                     },
                   ]}>
                   {value > 0
-                    ? `gets back ${money.format(value)}`
+                    ? `gets ${money.format(value)}`
                     : value < 0
                       ? `owes ${money.format(-value)}`
                       : 'settled'}
@@ -285,16 +318,17 @@ export default function SplitGroupScreen() {
                 {!m.me ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={
-                      m.invitedAt ? `Invite ${nameOf(m)} again` : `Invite ${nameOf(m)}`
-                    }
+                    accessibilityLabel={m.invitedAt ? `Invite ${m.name} again` : `Invite ${m.name}`}
                     onPress={() => setInviteIds([m.id])}
-                    hitSlop={8}
-                    style={styles.inviteHit}>
+                    style={({ pressed }) => [
+                      styles.inviteButton,
+                      { backgroundColor: theme.backgroundSelected },
+                      pressed && styles.pressed,
+                    ]}>
                     <Icon
-                      name={{ ios: 'square.and.arrow.up', android: 'share' }}
-                      size={16}
-                      color={m.invitedAt ? theme.tint : theme.text}
+                      name={{ ios: 'paperplane', android: 'send' }}
+                      size={14}
+                      color={m.invitedAt ? theme.textSecondary : theme.tint}
                     />
                   </Pressable>
                 ) : null}
@@ -306,9 +340,9 @@ export default function SplitGroupScreen() {
               value={newPerson}
               onChangeText={setNewPerson}
               onSubmitEditing={addPerson}
-              placeholder="Add a person"
+              placeholder="Add someone by name"
               placeholderTextColor={theme.textSecondary}
-              accessibilityLabel="Add a person"
+              accessibilityLabel="Add someone by name"
               autoCapitalize="words"
               returnKeyType="done"
               style={[
@@ -353,36 +387,50 @@ export default function SplitGroupScreen() {
             />
           ))
         ) : (
-          <ThemedText themeColor="textSecondary" style={styles.center}>
-            No expenses yet. Tap + to add what someone paid.
-          </ThemedText>
+          <Pressable
+            accessibilityRole="button"
+            onPress={addExpense}
+            style={({ pressed }) => [
+              styles.emptyExpenses,
+              { borderColor: theme.separator },
+              pressed && styles.pressed,
+            ]}>
+            <ThemedText style={styles.emptyEmoji}>🧾</ThemedText>
+            <ThemedText type="smallBold">Add the first expense</ThemedText>
+            <ThemedText type="caption" themeColor="textSecondary" style={styles.center}>
+              Who paid, how much, and who it was for.
+            </ThemedText>
+          </Pressable>
         )}
 
         {group.settlements.length ? (
           <Section title="Payments">
             {group.settlements.map((s) => (
               <View key={s.id} style={styles.person}>
-                <Icon
-                  name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }}
-                  size={20}
-                  color={Brand.positive}
-                />
-                <ThemedText type="small" style={styles.flex} numberOfLines={1}>
-                  {nameOf(member(s.from))} paid {nameOf(member(s.to))}
-                </ThemedText>
-                <View style={styles.alignEnd}>
-                  <ThemedText type="smallBold" style={styles.tabular}>
-                    {money.format(s.amount)}
+                <View style={[styles.paidIcon, { backgroundColor: `${Brand.positive}26` }]}>
+                  <Icon
+                    name={{ ios: 'checkmark', android: 'check' }}
+                    size={14}
+                    color={Brand.positive}
+                  />
+                </View>
+                <View style={styles.flex}>
+                  <ThemedText type="small" numberOfLines={1}>
+                    {nameOf(member(s.from))} paid {nameOf(member(s.to))}
                   </ThemedText>
-                  <ThemedText type="caption" themeColor="textSecondary">
-                    {formatDay(s.date)}
+                  <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
+                    {methodLabel(s.method)} · {formatDay(s.date)}
                   </ThemedText>
                 </View>
+                <ThemedText type="smallBold" style={styles.tabular}>
+                  {money.format(s.amount)}
+                </ThemedText>
               </View>
             ))}
           </Section>
         ) : null}
       </ScrollView>
+
       <ContactPicker
         visible={picking}
         takenNames={group.members.map((m) => m.name)}
@@ -398,54 +446,167 @@ export default function SplitGroupScreen() {
           if (inviteIds) void markInvited(group.id, inviteIds);
         }}
       />
+      <PaySheet request={paying} onClose={() => setPaying(null)} />
     </View>
   );
 }
 
-const RING = 220;
-const FAB = 52;
+function Hero({
+  emoji,
+  color,
+  name,
+  detail,
+  total,
+  status,
+  statusColor,
+  members,
+}: {
+  emoji: string;
+  color: string;
+  name: string;
+  detail: string;
+  total: string;
+  status: string;
+  statusColor?: string;
+  members: Member[];
+}) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.hero, { backgroundColor: theme.backgroundElement }]}>
+      <View style={styles.heroTop}>
+        <View style={[styles.heroBadge, { backgroundColor: color }]}>
+          <ThemedText style={styles.heroEmoji}>{emoji}</ThemedText>
+        </View>
+        <View style={styles.flex}>
+          <ThemedText type="section" numberOfLines={2} accessibilityRole="header">
+            {name}
+          </ThemedText>
+          <ThemedText type="caption" themeColor="textSecondary">
+            {detail}
+          </ThemedText>
+        </View>
+      </View>
+      <View>
+        <ThemedText type="caption" themeColor="textSecondary">
+          Total spent
+        </ThemedText>
+        <ThemedText style={styles.total} numberOfLines={1} adjustsFontSizeToFit>
+          {total}
+        </ThemedText>
+        <ThemedText type="smallBold" style={{ color: statusColor ?? theme.textSecondary }}>
+          {status}
+        </ThemedText>
+      </View>
+      <View style={styles.heroPeople}>
+        {members.slice(0, 7).map((m, i) => (
+          <View
+            key={m.id}
+            style={[
+              styles.heroAvatar,
+              { marginLeft: i ? -10 : 0, borderColor: theme.backgroundElement },
+            ]}>
+            <MemberAvatar member={m} size={34} />
+          </View>
+        ))}
+        {members.length > 7 ? (
+          <ThemedText type="caption" themeColor="textSecondary" style={styles.more}>
+            +{members.length - 7}
+          </ThemedText>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function QuickAction({
+  label,
+  icon,
+  primary,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  icon: IconName;
+  primary?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const fg = primary ? theme.background : theme.text;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.quick,
+        { backgroundColor: primary ? theme.text : theme.backgroundElement },
+        disabled && styles.disabled,
+        pressed && styles.pressed,
+      ]}>
+      <Icon name={icon} size={18} color={fg} />
+      <ThemedText type="caption" style={[styles.quickLabel, { color: fg }]} numberOfLines={1}>
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+}
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
+  flex: { flex: 1, minWidth: 0 },
   missing: { alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
   toolbar: { flexDirection: 'row', alignItems: 'center', ...sheetColumn },
   toolbarButton: { minWidth: MinTouch, minHeight: MinTouch, justifyContent: 'center' },
-  toolbarTitle: { flex: 1, textAlign: 'center' },
   alignEnd: { alignItems: 'flex-end' },
-  content: { ...sheetColumn, gap: Spacing.three, paddingTop: Spacing.two },
-  hero: { alignItems: 'center', gap: Spacing.three },
-  namePill: {
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one,
-    borderRadius: Radius.pill,
+  content: { ...sheetColumn, gap: Spacing.three, paddingTop: Spacing.one },
+  hero: {
+    borderRadius: Radius.card,
+    borderCurve: 'continuous',
+    padding: Spacing.four,
+    gap: Spacing.three,
   },
-  ring: {
-    width: RING,
-    height: RING,
-    borderRadius: RING / 2,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  heroBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cluster: { width: 170, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
-  clusterItem: { marginHorizontal: -4, marginVertical: -6 },
-  fab: {
-    position: 'absolute',
-    right: 0,
-    bottom: Spacing.three,
-    width: FAB,
-    height: FAB,
-    borderRadius: FAB / 2,
+  heroEmoji: { fontSize: 28, lineHeight: 34, color: INK },
+  total: { fontSize: 38, lineHeight: 46, fontWeight: 700, fontVariant: ['tabular-nums'] },
+  heroPeople: { flexDirection: 'row', alignItems: 'center' },
+  heroAvatar: { borderWidth: 2, borderRadius: 999 },
+  more: { marginLeft: Spacing.two },
+  actions: { flexDirection: 'row', gap: Spacing.two },
+  quick: {
+    flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: Spacing.one,
+    minHeight: 64,
+    paddingHorizontal: Spacing.one,
+    borderRadius: Radius.section,
+    borderCurve: 'continuous',
   },
-  summary: { alignItems: 'center', gap: Spacing.half, maxWidth: '100%' },
-  total: { fontSize: 34, lineHeight: 42, fontWeight: 600, fontVariant: ['tabular-nums'], maxWidth: '100%' },
+  quickLabel: { fontWeight: 600 },
   transfer: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  pair: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  pair: { flexDirection: 'row', alignItems: 'center' },
+  pairArrow: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    marginHorizontal: -4,
+    zIndex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   settle: {
     minHeight: MinTouch - Spacing.two,
+    minWidth: 84,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.pill,
     alignItems: 'center',
@@ -455,12 +616,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    minHeight: MinTouch - Spacing.one,
-  },
-  inviteHit: {
-    minWidth: MinTouch,
     minHeight: MinTouch,
-    alignItems: 'flex-end',
+  },
+  personBalance: { maxWidth: '35%' },
+  inviteButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   addPerson: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
@@ -470,6 +633,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     paddingHorizontal: Spacing.three,
     fontSize: 16,
+    outlineWidth: 0,
   },
   addButton: {
     width: MinTouch,
@@ -479,6 +643,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   listHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  emptyExpenses: {
+    alignItems: 'center',
+    gap: Spacing.one,
+    paddingVertical: Spacing.four,
+    borderRadius: Radius.section,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+  },
+  emptyEmoji: { fontSize: 32, lineHeight: 40 },
+  paidIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   tabular: { fontVariant: ['tabular-nums'] },
   center: { textAlign: 'center' },
   disabled: { opacity: 0.35 },

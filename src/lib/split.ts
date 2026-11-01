@@ -10,6 +10,8 @@ export type Member = {
   phone?: string;
   /** When the user last shared an invite for this person. */
   invitedAt?: string;
+  /** Their UPI ID, so the user can pay them from a UPI app. */
+  upi?: string;
 };
 
 /** Someone to put on a bill: a typed name, or a person picked from contacts. */
@@ -58,8 +60,18 @@ export type SplitExpense = {
   date: string; // ISO 8601
 };
 
-/** A repayment recorded outside Finlio (cash, UPI…): `from` paid `to`. */
-export type Settlement = { id: string; from: string; to: string; amount: number; date: string };
+/** How a repayment was made: a UPI app opened from Finlio, or cash and anything else. */
+export type PaymentMethod = 'gpay' | 'phonepe' | 'paytm' | 'upi' | 'cash';
+
+/** A repayment the user confirmed: `from` paid `to`. */
+export type Settlement = {
+  id: string;
+  from: string;
+  to: string;
+  amount: number;
+  date: string;
+  method?: PaymentMethod;
+};
 
 export type SplitGroup = {
   id: string;
@@ -172,3 +184,19 @@ export const meIn = (group: Pick<SplitGroup, 'members'>) => group.members.find((
 
 /** A group is active until every balance is zero. */
 export const isSettled = (group: SplitGroup) => [...balances(group).values()].every((v) => v === 0);
+
+/** A payment the user is part of, across every bill. */
+export type MyTransfer = Transfer & { group: SplitGroup; owedToMe: boolean };
+
+/** What the user should pay or collect: their side of each bill's settle-up plan. */
+export function myTransfers(groups: SplitGroup[]): MyTransfer[] {
+  const mine: MyTransfer[] = [];
+  for (const group of groups) {
+    const me = meIn(group);
+    if (!me) continue;
+    for (const t of settleUp(balances(group))) {
+      if (t.from === me.id || t.to === me.id) mine.push({ ...t, group, owedToMe: t.to === me.id });
+    }
+  }
+  return mine.sort((a, b) => b.amount - a.amount);
+}

@@ -1,14 +1,16 @@
+import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { MinTouch, Radius, Spacing } from '@/constants/theme';
 import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
 import { givenName, type InviteDraft } from '@/lib/invite';
 import { shareInvite } from '@/lib/share-invite';
+import { smsLink, whatsAppLink } from '@/lib/upi';
 
 /** The invite as a note, so the wording is visible before it’s sent. */
 export function InviteNote({ message }: { message: string }) {
@@ -61,6 +63,32 @@ export function InviteSheet({
   const canNativeShare =
     Platform.OS !== 'web' ||
     (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+
+  // A note to one person goes straight to their chat; a group note picks the chat in the app.
+  const phone = draft.recipients.length === 1 ? draft.recipients[0].phone : undefined;
+  const openChat = async (channel: 'whatsapp' | 'sms') => {
+    setNote(null);
+    try {
+      await Linking.openURL(
+        channel === 'whatsapp'
+          ? whatsAppLink(draft.message, phone)
+          : smsLink(draft.message, phone, Platform.OS === 'ios'),
+      );
+      onShared();
+      onClose();
+    } catch {
+      setNote(channel === 'whatsapp' ? 'Couldn’t open WhatsApp.' : 'Couldn’t open Messages.');
+    }
+  };
+  const copy = async () => {
+    try {
+      await Clipboard.setStringAsync(draft.message);
+      onShared();
+      setNote('Copied. Paste it into a chat.');
+    } catch {
+      setNote('Couldn’t copy the invite.');
+    }
+  };
 
   const send = async () => {
     setSending(true);
@@ -127,27 +155,83 @@ export function InviteSheet({
               {note}
             </ThemedText>
           ) : null}
-          <Pressable
-            accessibilityRole="button"
-            disabled={sending}
-            onPress={() => void (copied ? onClose() : send())}
-            style={({ pressed }) => [
-              styles.primary,
-              { backgroundColor: theme.text },
-              sending && styles.disabled,
-              pressed && styles.pressed,
-            ]}>
-            <ThemedText type="headline" style={{ color: theme.background }}>
-              {sending ? 'Sharing…' : copied ? 'Done' : canNativeShare ? 'Share invite' : 'Copy invite'}
-            </ThemedText>
-          </Pressable>
+          <View style={styles.channels}>
+            <Channel
+              label="WhatsApp"
+              color="#25D366"
+              icon={{ ios: 'message.fill', android: 'chat' }}
+              onPress={() => openChat('whatsapp')}
+            />
+            <Channel
+              label="SMS"
+              color="#34C759"
+              icon={{ ios: 'bubble.left.fill', android: 'sms' }}
+              onPress={() => openChat('sms')}
+            />
+            <Channel
+              label={copied ? 'Copied' : 'Copy'}
+              color={theme.text}
+              icon={{ ios: 'doc.on.doc', android: 'content_copy' }}
+              onPress={copy}
+            />
+            {canNativeShare ? (
+              <Channel
+                label="More"
+                color={theme.text}
+                icon={{ ios: 'square.and.arrow.up', android: 'share' }}
+                disabled={sending}
+                onPress={send}
+              />
+            ) : null}
+          </View>
         </View>
       </View>
     </Modal>
   );
 }
 
+function Channel({
+  label,
+  color,
+  icon,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  color: string;
+  icon: IconName;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Send invite: ${label}`}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.channel,
+        { backgroundColor: theme.backgroundSelected },
+        (pressed || disabled) && styles.pressed,
+      ]}>
+      <Icon name={icon} size={22} color={color} />
+      <ThemedText type="caption">{label}</ThemedText>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  channels: { flexDirection: 'row', gap: Spacing.two },
+  channel: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
+    gap: Spacing.one,
+    paddingVertical: Spacing.three,
+    borderRadius: Radius.section,
+    borderCurve: 'continuous',
+  },
   flex: { flex: 1 },
   flexShrink: { flexGrow: 0, flexShrink: 1 },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
@@ -167,12 +251,5 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   noteText: { lineHeight: 24 },
-  primary: {
-    minHeight: MinTouch + Spacing.two,
-    borderRadius: Radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: { opacity: 0.35 },
   pressed: { opacity: 0.75 },
 });

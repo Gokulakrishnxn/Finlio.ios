@@ -16,6 +16,8 @@ const KEY = 'finlio.account.v1';
 export type Profile = {
   name: string;
   email?: string;
+  /** The user's UPI ID, shared when asking friends to pay them back. */
+  upi?: string;
   /** Local file (or data URL on web) of the chosen profile photo. */
   photoUri?: string;
 };

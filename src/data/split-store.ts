@@ -10,6 +10,7 @@ import {
   type ExpenseKind,
   type GroupKind,
   type Member,
+  type PaymentMethod,
   type Share,
   type SplitGroup,
   type SplitPerson,
@@ -158,10 +159,18 @@ export async function deleteSplitExpense(groupId: string, expenseId: string): Pr
   }));
 }
 
-/** Records that `from` paid `to` back, outside the app. */
+/** Saves a member's UPI ID for paying them next time. */
+export async function setMemberUpi(groupId: string, memberId: string, upi: string): Promise<void> {
+  await updateGroup(groupId, (g) => ({
+    ...g,
+    members: g.members.map((m) => (m.id === memberId ? { ...m, upi: upi.trim() } : m)),
+  }));
+}
+
+/** Records that `from` paid `to` back, once the user confirms it happened. */
 export async function recordSettlement(
   groupId: string,
-  payment: { from: string; to: string; amount: number },
+  payment: { from: string; to: string; amount: number; method?: PaymentMethod },
 ): Promise<void> {
   const settlement = { ...payment, id: newId(), date: new Date().toISOString() };
   await updateGroup(groupId, (g) => ({ ...g, settlements: [settlement, ...g.settlements] }));
