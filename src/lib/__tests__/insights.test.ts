@@ -5,6 +5,7 @@ import type { Expense } from '@/data/mock';
 import {
   change,
   daysElapsed,
+  groupByDay,
   inPeriod,
   monthlyTotals,
   previousPeriod,
@@ -13,6 +14,7 @@ import {
   totalsByCategory,
   yearsWithSpending,
 } from '../insights';
+import { relativeDay } from '../format';
 
 const expense = (
   date: string,
@@ -100,5 +102,32 @@ describe('totals', () => {
     expect(others?.total).toBe(50);
     expect(others?.share).toBeCloseTo(0.5);
     expect(topCategories(totals, 5).others).toBeNull();
+  });
+});
+
+describe('groupByDay', () => {
+  test('groups by local day, newest first, with totals', () => {
+    const groups = groupByDay([
+      expense('2026-03-01T09:00', 10),
+      expense('2026-03-02T08:00', 5),
+      expense('2026-03-01T20:00', 20),
+    ]);
+    expect(groups.map((g) => [g.total, g.items.length])).toEqual([
+      [5, 1],
+      [30, 2],
+    ]);
+    expect(new Date(groups[1].items[0].date).getHours()).toBe(20);
+  });
+});
+
+describe('relativeDay', () => {
+  const now = new Date('2026-03-10T12:00');
+  test('today and yesterday by name', () => {
+    expect(relativeDay(new Date('2026-03-10T01:00').toISOString(), now)).toBe('Today');
+    expect(relativeDay(new Date('2026-03-09T23:00').toISOString(), now)).toBe('Yesterday');
+  });
+  test('weekday this year, full date in another', () => {
+    expect(relativeDay(new Date('2026-03-05T10:00').toISOString(), now)).toMatch(/Thursday/);
+    expect(relativeDay(new Date('2025-03-05T10:00').toISOString(), now)).toMatch(/2025/);
   });
 });

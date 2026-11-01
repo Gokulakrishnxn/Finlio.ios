@@ -12,7 +12,7 @@ import { Brand, MinTouch, Radius, Spacing } from '@/constants/theme';
 import { useAccount } from '@/data/account-store';
 import { currencyInfo } from '@/data/currencies';
 import { useGmail } from '@/data/gmail-store';
-import { categories } from '@/data/mock';
+import { useCategories } from '@/data/category-store';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDay, formatMoney } from '@/lib/format';
 import { PRO_PRICE_INR, TRIAL_DAYS, type SubscriptionStatus } from '@/lib/subscription';
@@ -24,6 +24,7 @@ export default function SettingsScreen() {
   const gmail = useGmail();
   const { currency } = useAccount();
   const currencyFlag = currencyInfo(currency)?.flag;
+  const categoryCount = useCategories().list.length;
 
   return (
     <Screen title="Settings">
@@ -42,7 +43,8 @@ export default function SettingsScreen() {
           icon={{ ios: 'square.grid.2x2.fill', android: 'category' }}
           color="#F2A93B"
           label="Categories"
-          value={String(categories.length)}
+          value={String(categoryCount)}
+          onPress={() => router.push('/categories')}
         />
         <SettingsRow icon={{ ios: 'creditcard.fill', android: 'credit_card' }} color="#3E8BF5" label="Cards" />
       </SettingsGroup>

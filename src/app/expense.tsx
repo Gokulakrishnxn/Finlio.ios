@@ -22,7 +22,8 @@ import {
   updateExpense,
   useExpenses,
 } from '@/data/expenses-store';
-import { CategoryMeta, categories, type Category, type Expense } from '@/data/mock';
+import { useCategories } from '@/data/category-store';
+import type { Category, Expense } from '@/data/mock';
 import { useMoney } from '@/hooks/use-money';
 import { sheetColumn, useSheetSides } from '@/hooks/use-sheet-layout';
 import { useTheme } from '@/hooks/use-theme';
@@ -59,6 +60,7 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
   const sides = useSheetSides();
   const { width: windowWidth } = useWindowDimensions();
   const editing = existing !== undefined;
+  const { list: categoryList, meta: categoryMeta, lastAdded } = useCategories();
 
   const [amountText, setAmountText] = useState(existing ? amountToText(existing.amount) : '');
   const [category, setCategory] = useState<Category>(existing?.category ?? 'groceries');
@@ -66,6 +68,12 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
   const [date, setDate] = useState(() => (existing ? new Date(existing.date) : new Date()));
   const [note, setNote] = useState(existing?.note ?? '');
   const [saving, setSaving] = useState(false);
+  // A category made from this form (New) is selected once it's saved.
+  const [seenAdded, setSeenAdded] = useState(lastAdded);
+  if (lastAdded !== seenAdded) {
+    setSeenAdded(lastAdded);
+    if (lastAdded) setCategory(lastAdded);
+  }
 
   const amount = parseAmount(amountText);
   const canSave = amount !== null && !saving;
@@ -77,7 +85,7 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
       const values = {
         amount,
         category,
-        title: title.trim() || CategoryMeta[category].label,
+        title: title.trim() || categoryMeta(category).label,
         date: date.toISOString(),
         note: note.trim() || undefined,
       };
@@ -167,10 +175,12 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
           />
         </View>
 
-        <Section title="Category">
+        <Section
+          title="Category"
+          action="Manage"
+          onAction={() => router.push('/categories')}>
           <View style={styles.chips} accessibilityRole="radiogroup">
-            {categories.map((c) => {
-              const meta = CategoryMeta[c];
+            {categoryList.map(({ id: c, ...meta }) => {
               const selected = c === category;
               return (
                 <Pressable
@@ -190,6 +200,16 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
                 </Pressable>
               );
             })}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="New category"
+              onPress={() => router.push('/category-editor')}
+              style={[styles.chip, styles.newChip, { borderColor: theme.separator }]}>
+              <Icon name={{ ios: 'plus', android: 'add' }} size={16} color={theme.tint} />
+              <ThemedText type="smallBold" style={{ color: theme.tint }}>
+                New
+              </ThemedText>
+            </Pressable>
           </View>
         </Section>
 
@@ -199,7 +219,7 @@ function ExpenseForm({ existing }: { existing?: Expense }) {
             <TextInput
               value={title}
               onChangeText={setTitle}
-              placeholder={CategoryMeta[category].label}
+              placeholder={categoryMeta(category).label}
               placeholderTextColor={theme.textSecondary}
               accessibilityLabel="Title"
               returnKeyType="done"
@@ -300,6 +320,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.pill,
   },
+  newChip: { borderWidth: 1, borderStyle: 'dashed' },
   form: { gap: 0, paddingVertical: Spacing.one },
   field: {
     flexDirection: 'row',

@@ -163,6 +163,19 @@ export async function deleteExpense(id: string): Promise<void> {
   await persist();
 }
 
+/** Moves every expense (and learned merchant) in one category to another. */
+export async function recategorize(from: Category, to: Category): Promise<void> {
+  await load();
+  const learned = Object.fromEntries(
+    Object.entries(snapshot.learned).map(([merchant, c]) => [merchant, c === from ? to : c]),
+  );
+  publish({
+    items: snapshot.items.map((item) => (item.category === from ? { ...item, category: to } : item)),
+    learned,
+  });
+  await Promise.all([persist(), AsyncStorage.setItem(LEARNED_KEY, JSON.stringify(learned))]);
+}
+
 /** Puts the last deleted expense back. */
 export async function undoDelete(): Promise<void> {
   const removed = snapshot.lastDeleted;

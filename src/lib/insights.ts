@@ -1,4 +1,4 @@
-import { CategoryMeta, type Category, type Expense } from '@/data/mock';
+import type { Category, Expense } from '@/data/mock';
 
 export type CategoryTotal = { category: Category; total: number; share: number };
 
@@ -23,8 +23,6 @@ export function inMonth(items: Expense[], now = new Date()): Expense[] {
     return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
   });
 }
-
-export const categoryLabel = (c: Category) => CategoryMeta[c].label;
 
 /** A calendar month, or a whole year when `month` is null (0 = January). */
 export type Period = { year: number; month: number | null };
@@ -99,4 +97,24 @@ export function topCategories(totals: CategoryTotal[], count: number) {
     top,
     others: rest.length ? { total: others, share: othersShare } : null,
   };
+}
+
+export type DayGroup = { key: string; date: string; total: number; items: Expense[] };
+
+/** Expenses grouped by local calendar day, newest day (and expense) first. */
+export function groupByDay(items: Expense[]): DayGroup[] {
+  const groups: DayGroup[] = [];
+  const sorted = [...items].sort((a, b) => b.date.localeCompare(a.date));
+  for (const expense of sorted) {
+    const d = new Date(expense.date);
+    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const last = groups[groups.length - 1];
+    if (last?.key === key) {
+      last.items.push(expense);
+      last.total += expense.amount;
+    } else {
+      groups.push({ key, date: expense.date, total: expense.amount, items: [expense] });
+    }
+  }
+  return groups;
 }

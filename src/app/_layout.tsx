@@ -31,6 +31,8 @@ export default function RootLayout() {
             <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
             <Stack.Screen name="subscription" options={{ presentation: 'modal' }} />
             <Stack.Screen name="category" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="categories" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="category-editor" options={{ presentation: 'modal' }} />
             <Stack.Screen name="split/[id]" />
             <Stack.Screen name="split/new" options={{ presentation: 'modal' }} />
             <Stack.Screen name="split/expense" options={{ presentation: 'modal' }} />
