@@ -1,26 +1,45 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * Finlio design tokens. Every color has a light and dark value so screens
+ * follow the system appearance (HIG: Dark Mode).
  */
 
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
+export const Brand = {
+  purple: '#9B3FE3',
+  yellow: '#FFD45C',
+  positive: '#1FA35B',
+  negative: '#E5484D',
+} as const;
+
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#0B0B0F',
+    background: '#F2F2F4',
+    backgroundElement: '#FFFFFF',
+    backgroundSelected: '#ECECEF',
+    textSecondary: '#6B6F76',
+    separator: '#E4E4E8',
+    // Inverted pill used by "Add Card" and primary buttons.
+    inverse: '#0B0B0F',
+    onInverse: '#FFFFFF',
+    // Floating surfaces such as toasts, raised above cards.
+    raised: '#0B0B0F',
+    tint: Brand.purple,
   },
   dark: {
-    text: '#ffffff',
+    text: '#FFFFFF',
     background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    backgroundElement: '#1A1A1D',
+    backgroundSelected: '#0B0B0D',
+    textSecondary: '#9A9EA6',
+    separator: '#2A2A2E',
+    inverse: '#1A1A1D',
+    onInverse: '#FFFFFF',
+    raised: '#3A3A40',
+    tint: '#B26BF0',
   },
 } as const;
 
@@ -60,6 +79,15 @@ export const Spacing = {
   five: 32,
   six: 64,
 } as const;
+
+export const Radius = {
+  card: 28,
+  section: 24,
+  pill: 999,
+} as const;
+
+/** HIG minimum hit target. */
+export const MinTouch = 44;
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;

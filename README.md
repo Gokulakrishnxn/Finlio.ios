@@ -1,56 +1,49 @@
-# Welcome to your Expo app 👋
+# Finlio
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Your personal finance assistant: track expenses, see where your money goes, and keep an eye on your stocks.
 
-## Get started
+## Stack
 
-1. Install dependencies
+- **Expo SDK 58 + React Native 0.88 + TypeScript.** One codebase ships to the App Store first and Google Play next.
+- **Expo Router** for file-based navigation. Routes live in `src/app/`.
+- **Native tabs** (`expo-router/native-tabs`): the real iOS tab bar, including Liquid Glass on iOS 26+, and Material 3 on Android. Web draws its own floating pill bar (`src/components/app-tabs.web.tsx`).
+- **SF Symbols** on iOS and Material Symbols on Android and web, through `src/components/icon.tsx`.
+- **EAS Build / Submit** for signing and store uploads, with no local Xcode needed.
 
-   ```bash
-   npm install
-   ```
+## Layout
 
-2. Start the app
+| Path | What |
+| --- | --- |
+| `src/app/` | Tab screens: Home, Expenses, Stocks, Analytics, Settings |
+| `src/constants/theme.ts` | Brand and light/dark color tokens, spacing, radius, 44pt hit target |
+| `src/constants/tabs.ts` | Tab definitions shared by native and web tab bars |
+| `src/components/` | Shared UI (`Screen`, `Section`, `BalanceCard`, `ExpenseRow`, …) |
+| `src/data/mock.ts` | Sample data until storage and sync exist |
+| `src/lib/` | Formatting (currency and locale in one place) and spending insights |
 
-   ```bash
-   npx expo start
-   ```
+## Apple HIG choices
 
-In the output, you'll find options to open the app in a
+- System tab bar with five labeled tabs, outline icons when idle and filled icons when selected.
+- Content respects safe areas and scrolls beneath the floating tab bar.
+- Every control has at least a 44×44pt hit target and an accessibility label.
+- Text sizes follow iOS text styles and scale with Dynamic Type.
+- Light and dark appearance follow the system setting.
+- Gains and losses use an arrow and a sign as well as color.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Press `i` for the iOS Simulator (needs Xcode), `a` for Android, or `w` for web. Scan the QR code with Expo Go to run on a phone.
 
-### Other setup steps
+## Ship to the App Store
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npx eas-cli@latest build --platform ios --profile production
+npx eas-cli@latest submit --platform ios
+```
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Bundle IDs are set in `app.json` (`app.finlio.ios`, `app.finlio.android`).
