@@ -58,13 +58,25 @@ export type SplitExpense = {
   date: string; // ISO 8601
 };
 
-/** A repayment recorded outside Finlio (cash, UPI…): `from` paid `to`. */
-export type Settlement = { id: string; from: string; to: string; amount: number; date: string };
+/** How a repayment was made: Google Pay opened from Finlio, or cash and anything else. */
+export type PaymentMethod = 'gpay' | 'cash';
+
+/** A repayment the user confirmed: `from` paid `to`. */
+export type Settlement = {
+  id: string;
+  from: string;
+  to: string;
+  amount: number;
+  date: string;
+  method?: PaymentMethod;
+};
 
 export type SplitGroup = {
   id: string;
   name: string;
   kind: GroupKind;
+  /** What the bill is for in the user's own words, shown instead of the kind's label. */
+  purpose?: string;
   members: Member[];
   expenses: SplitExpense[];
   settlements: Settlement[];
@@ -172,3 +184,34 @@ export const meIn = (group: Pick<SplitGroup, 'members'>) => group.members.find((
 
 /** A group is active until every balance is zero. */
 export const isSettled = (group: SplitGroup) => [...balances(group).values()].every((v) => v === 0);
+
+/** A payment the user is part of, across every bill. */
+export type MyTransfer = Transfer & { group: SplitGroup; owedToMe: boolean };
+
+/** What the user should pay or collect: their side of each bill's settle-up plan. */
+export function myTransfers(groups: SplitGroup[]): MyTransfer[] {
+  const mine: MyTransfer[] = [];
+  for (const group of groups) {
+    const me = meIn(group);
+    if (!me) continue;
+    for (const t of settleUp(balances(group))) {
+      if (t.from === me.id || t.to === me.id) mine.push({ ...t, group, owedToMe: t.to === me.id });
+    }
+  }
+  return mine.sort((a, b) => b.amount - a.amount);
+}
+
+// Checked in order; the first match picks the bill's emoji.
+const KIND_WORDS: [RegExp, GroupKind][] = [
+  [/trip|travel|tour|holiday|vacation|flight|goa|manali|road|beach|trek/, 'trip'],
+  [/flat|rent|home|house|room|pg|hostel|grocer|electric|wifi|maid/, 'home'],
+  [/couple|date|us two|anniversary/, 'couple'],
+  [/dinner|lunch|breakfast|brunch|food|cafe|restaurant|drinks|pizza|biryani/, 'dining'],
+  [/party|birthday|bday|wedding|event|concert|festival|match|club|gift/, 'event'],
+];
+
+/** Picks the closest kind for a purpose the user typed, for the bill's emoji. */
+export function kindFor(purpose: string): GroupKind {
+  const text = purpose.toLowerCase();
+  return KIND_WORDS.find(([pattern]) => pattern.test(text))?.[1] ?? 'other';
+}

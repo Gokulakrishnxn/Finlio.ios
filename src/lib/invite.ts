@@ -98,3 +98,23 @@ export function draftInvite(input: {
     recipients: input.recipients,
   };
 }
+
+/** Asks someone to pay their share. */
+export function paymentRequest(input: {
+  fromName: string;
+  toName: string;
+  billName: string;
+  amount: string;
+}): string {
+  const to = givenName(input.toName);
+  const from = senderName(input.fromName);
+  const bill = quotedBill(input.billName);
+  return [
+    to ? `Hey ${to} —` : 'Hey —',
+    `Your share${bill ? ` for ${bill}` : ''} comes to ${input.amount}.`,
+    'Thanks!',
+    from ? `— ${from}` : null,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}

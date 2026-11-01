@@ -1,35 +1,7 @@
 // Sample data until Finlio has real storage and sync. Shapes here are the
 // ones screens depend on, so keep them stable when wiring a backend.
-import type { IconName } from '@/components/icon';
-
-export const categories = [
-  'groceries',
-  'dining',
-  'shopping',
-  'transport',
-  'utilities',
-  'entertainment',
-  'health',
-  'housing',
-  'taxes',
-  'transfers',
-  'other',
-] as const;
-export type Category = (typeof categories)[number];
-
-export const CategoryMeta: Record<Category, { label: string; icon: IconName; color: string }> = {
-  housing: { label: 'Housing', icon: { ios: 'house', android: 'home' }, color: '#9B3FE3' },
-  utilities: { label: 'Utilities', icon: { ios: 'bolt', android: 'bolt' }, color: '#3E8BF5' },
-  groceries: { label: 'Groceries', icon: { ios: 'cart', android: 'shopping_cart' }, color: '#1FA35B' },
-  taxes: { label: 'Taxes', icon: { ios: 'building.columns', android: 'account_balance' }, color: '#F2A93B' },
-  transport: { label: 'Transport', icon: { ios: 'car', android: 'directions_car' }, color: '#14B8A6' },
-  dining: { label: 'Dining', icon: { ios: 'fork.knife', android: 'restaurant' }, color: '#E5484D' },
-  shopping: { label: 'Shopping', icon: { ios: 'bag', android: 'shopping_bag' }, color: '#EC4899' },
-  entertainment: { label: 'Entertainment', icon: { ios: 'film', android: 'movie' }, color: '#8B5CF6' },
-  health: { label: 'Health', icon: { ios: 'cross.case', android: 'medical_services' }, color: '#10B981' },
-  transfers: { label: 'Transfers', icon: { ios: 'arrow.left.arrow.right', android: 'swap_horiz' }, color: '#64748B' },
-  other: { label: 'Other', icon: { ios: 'square.grid.2x2', android: 'category' }, color: '#94A3B8' },
-};
+/** A category id: one of the built-ins in category-store or a custom one. */
+export type Category = string;
 
 /** Where an expense came from. Imports carry the bank's reference to avoid duplicates. */
 export type ExpenseSource = 'manual' | 'sms' | 'email';

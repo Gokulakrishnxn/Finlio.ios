@@ -10,6 +10,7 @@ import {
   type ExpenseKind,
   type GroupKind,
   type Member,
+  type PaymentMethod,
   type Share,
   type SplitGroup,
   type SplitPerson,
@@ -76,6 +77,7 @@ async function updateGroup(id: string, change: (group: SplitGroup) => SplitGroup
 export async function createGroup(input: {
   name: string;
   kind: GroupKind;
+  purpose?: string;
   myName: string;
   friends: SplitPerson[];
 }): Promise<string> {
@@ -96,6 +98,7 @@ export async function createGroup(input: {
     id: newId(),
     name: cleanName(input.name),
     kind: input.kind,
+    ...(cleanName(input.purpose ?? '') ? { purpose: cleanName(input.purpose ?? '') } : {}),
     members,
     expenses: [],
     settlements: [],
@@ -158,10 +161,10 @@ export async function deleteSplitExpense(groupId: string, expenseId: string): Pr
   }));
 }
 
-/** Records that `from` paid `to` back, outside the app. */
+/** Records that `from` paid `to` back, once the user confirms it happened. */
 export async function recordSettlement(
   groupId: string,
-  payment: { from: string; to: string; amount: number },
+  payment: { from: string; to: string; amount: number; method?: PaymentMethod },
 ): Promise<void> {
   const settlement = { ...payment, id: newId(), date: new Date().toISOString() };
   await updateGroup(groupId, (g) => ({ ...g, settlements: [settlement, ...g.settlements] }));
