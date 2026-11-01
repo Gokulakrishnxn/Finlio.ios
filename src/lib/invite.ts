@@ -1,5 +1,6 @@
-// The note a person shares when they invite someone onto a split bill.
-// Finlio has no server, so this is only text for the share sheet.
+// The note a person shares when they invite someone onto a split bill. When
+// the bill is in the cloud the note carries a join link; otherwise it's only
+// text for the share sheet.
 import { cleanName } from '@/lib/split';
 
 /** First word of a name, for a greeting. */
@@ -23,7 +24,9 @@ function introLine(from: string, bill: string | null, personal: boolean): string
     return from ? `${from} added you to ${what} on Finlio.` : `You’re added to ${what} on Finlio.`;
   }
   if (bill) {
-    return from ? `${from} started a split on Finlio: ${bill}.` : `I started a split on Finlio: ${bill}.`;
+    return from
+      ? `${from} started a split on Finlio: ${bill}.`
+      : `I started a split on Finlio: ${bill}.`;
   }
   return from ? `${from} started a split bill on Finlio.` : 'I started a split bill on Finlio.';
 }
@@ -50,6 +53,8 @@ export function inviteCopy(input: {
   toName?: string;
   /** People on the bill besides the sender. */
   friendCount: number;
+  /** Opens the bill in Finlio, so they can join it. */
+  joinUrl?: string;
 }): { title: string; message: string } {
   const from = senderName(input.fromName);
   const bill = quotedBill(input.billName);
@@ -62,7 +67,11 @@ export function inviteCopy(input: {
     hello,
     introLine(from, bill, personal),
     detail,
-    personal ? 'Reply if you’re in.' : null,
+    input.joinUrl
+      ? `Join the bill to see it and add expenses:\n${input.joinUrl}`
+      : personal
+        ? 'Reply if you’re in.'
+        : null,
     from ? `— ${from}` : null,
   ].filter((line): line is string => Boolean(line));
   return { title, message: blocks.join('\n\n') };
@@ -83,6 +92,7 @@ export function draftInvite(input: {
   billName: string;
   friendCount: number;
   recipients: InviteRecipient[];
+  joinUrl?: string;
 }): InviteDraft {
   const personal = input.recipients.length === 1 ? input.recipients[0] : undefined;
   const copy = inviteCopy({
@@ -90,6 +100,7 @@ export function draftInvite(input: {
     billName: input.billName,
     friendCount: input.friendCount,
     toName: personal?.name,
+    joinUrl: input.joinUrl,
   });
   const to = personal ? givenName(personal.name) : '';
   return {
