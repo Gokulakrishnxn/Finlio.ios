@@ -4,14 +4,14 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, Keyframe } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { FinlioMark } from '@/components/finlio-mark';
-import { Brand } from '@/constants/theme';
+import { FinlioGhost } from '@/components/finlio-logo';
 
 const DURATION = 600;
-const MARK_SIZE = 96;
+// Matches the native splash image width in app.json.
+const MARK_SIZE = 140;
 
 /**
- * Continues the native launch screen (same purple and mark), then fades and
+ * Continues the native launch screen (same black and ghost), then fades and
  * zooms the mark away to reveal the app. Waits for `ready` so the first
  * screen (app or onboarding) is already decided when it is revealed.
  */
@@ -46,14 +46,14 @@ export function AnimatedSplashOverlay({ ready }: { ready: boolean }) {
       })}
       style={styles.overlay}>
       <Animated.View entering={zoom.duration(DURATION)}>
-        <FinlioMark size={MARK_SIZE} />
+        <FinlioGhost size={MARK_SIZE} />
       </Animated.View>
     </Animated.View>
   ) : (
     <View
       onLayout={() => setLaidOut(true)}
       style={styles.overlay}>
-      <FinlioMark size={MARK_SIZE} />
+      <FinlioGhost size={MARK_SIZE} />
     </View>
   );
 }
@@ -61,7 +61,7 @@ export function AnimatedSplashOverlay({ ready }: { ready: boolean }) {
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: Brand.purple,
+    backgroundColor: '#000000',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,

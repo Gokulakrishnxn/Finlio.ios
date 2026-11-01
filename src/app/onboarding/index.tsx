@@ -2,14 +2,14 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { FinlioMark } from '@/components/finlio-mark';
+import { FinlioWordmark } from '@/components/finlio-logo';
 import { OnboardingPage, PillButton } from '@/components/onboarding';
 import { ThemedText } from '@/components/themed-text';
-import { Brand, MinTouch, Spacing } from '@/constants/theme';
+import { MinTouch, Spacing } from '@/constants/theme';
 import { signedInWithGoogle } from '@/data/account-store';
 import { googleAvailable, signInWithGoogle } from '@/lib/google-auth';
 
-/** Welcome: the first screen after the launch splash, on the brand purple. */
+/** Welcome: the first screen after the launch splash, on the logo’s black. */
 export default function WelcomeScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export default function WelcomeScreen() {
 
   return (
     <OnboardingPage
-      background={Brand.purple}
+      background="#000000"
       footer={
         <>
           <PillButton
@@ -52,7 +52,7 @@ export default function WelcomeScreen() {
           <PillButton
             label="Continue with Google"
             icon={{ ios: 'person.crop.circle.fill', android: 'account_circle' }}
-            color="rgba(11,11,15,0.28)"
+            color="#26262B"
             textColor="#FFFFFF"
             busy={busy}
             onPress={google}
@@ -66,7 +66,7 @@ export default function WelcomeScreen() {
             accessibilityRole="button"
             onPress={() => router.push('/onboarding/intro')}
             style={styles.skip}>
-            <ThemedText type="smallBold" style={styles.onPurple}>
+            <ThemedText type="smallBold" style={styles.onBlack}>
               Skip for now
             </ThemedText>
           </Pressable>
@@ -88,10 +88,7 @@ export default function WelcomeScreen() {
       <View style={[styles.ring, styles.ringBottom]} pointerEvents="none" />
 
       <View style={styles.hero}>
-        <FinlioMark size={88} />
-        <ThemedText style={styles.title} accessibilityRole="header">
-          Finlio
-        </ThemedText>
+        <FinlioWordmark width={260} />
         <ThemedText style={styles.tagline}>See where your money goes.</ThemedText>
       </View>
     </OnboardingPage>
@@ -100,14 +97,13 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three },
-  title: { color: '#FFFFFF', fontSize: 44, lineHeight: 52, fontWeight: 800, letterSpacing: -0.5 },
-  tagline: { color: 'rgba(255,255,255,0.85)', fontSize: 19, lineHeight: 24, textAlign: 'center' },
-  ring: { position: 'absolute', borderRadius: 999, borderColor: 'rgba(255,255,255,0.12)' },
+  tagline: { color: 'rgba(255,255,255,0.75)', fontSize: 19, lineHeight: 24, textAlign: 'center' },
+  ring: { position: 'absolute', borderRadius: 999, borderColor: 'rgba(255,255,255,0.07)' },
   ringTop: { width: 300, height: 300, borderWidth: 36, top: -60, right: -150 },
   ringBottom: { width: 180, height: 180, borderWidth: 24, bottom: 40, left: -110 },
-  onPurple: { color: '#FFFFFF' },
+  onBlack: { color: '#FFFFFF' },
   message: { color: '#FFFFFF', textAlign: 'center' },
   skip: { minHeight: MinTouch, alignItems: 'center', justifyContent: 'center' },
-  legal: { color: 'rgba(255,255,255,0.75)', textAlign: 'center', paddingHorizontal: Spacing.three },
+  legal: { color: 'rgba(255,255,255,0.6)', textAlign: 'center', paddingHorizontal: Spacing.three },
   link: { color: '#FFFFFF', fontWeight: 600, textDecorationLine: 'underline' },
 });

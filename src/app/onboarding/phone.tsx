@@ -49,8 +49,8 @@ export default function PhoneScreen() {
             ) : null}
             <PillButton
               label="Send Code"
-              color={theme.inverse}
-              textColor={theme.onInverse}
+              color={theme.text}
+              textColor={theme.background}
               busy={busy}
               disabled={!phoneAuthAvailable || !valid}
               onPress={send}

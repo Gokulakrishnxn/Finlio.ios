@@ -38,8 +38,8 @@ export default function IntroScreen() {
       footer={
         <PillButton
           label="Continue"
-          color={theme.tint}
-          textColor="#FFFFFF"
+          color={theme.text}
+          textColor={theme.background}
           onPress={() => router.push('/onboarding/trial')}
         />
       }>
@@ -54,7 +54,7 @@ export default function IntroScreen() {
         <View style={styles.points}>
           {points.map((point) => (
             <View key={point.title} style={styles.point}>
-              <Icon name={point.icon} size={24} color={theme.tint} />
+              <Icon name={point.icon} size={24} color={theme.text} />
               <View style={styles.pointText}>
                 <ThemedText type="headline">{point.title}</ThemedText>
                 <ThemedText themeColor="textSecondary">{point.body}</ThemedText>

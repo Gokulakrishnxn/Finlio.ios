@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from '@/components/icon';
 import { OnboardingPage, PillButton } from '@/components/onboarding';
 import { ThemedText } from '@/components/themed-text';
-import { Brand, MinTouch, Radius, Spacing } from '@/constants/theme';
+import { MinTouch, Radius, Spacing } from '@/constants/theme';
 import { completeOnboarding, startTrial } from '@/data/account-store';
 import { useTheme } from '@/hooks/use-theme';
 import { PRO_PRICE_INR, TRIAL_DAYS } from '@/lib/subscription';
@@ -67,22 +67,22 @@ export default function TrialScreen() {
           </ThemedText>
           <PillButton
             label="Start Your Free Week"
-            color={theme.tint}
-            textColor="#FFFFFF"
+            color={theme.text}
+            textColor={theme.background}
             busy={busy}
             onPress={() => finish(true)}
           />
           <View style={styles.noPayment}>
-            <Icon name={{ ios: 'checkmark', android: 'check' }} size={14} color={Brand.positive} />
+            <Icon name={{ ios: 'checkmark', android: 'check' }} size={14} color={theme.text} />
             <ThemedText type="smallBold">No payment due now</ThemedText>
           </View>
           <ThemedText type="caption" themeColor="textSecondary" style={styles.center}>
             Renews automatically at {price}/month unless cancelled at least 24 hours before the trial ends.{' '}
-            <ThemedText type="caption" style={{ color: theme.tint }} onPress={() => router.push('/terms')}>
+            <ThemedText type="caption" style={[styles.link, { color: theme.text }]} onPress={() => router.push('/terms')}>
               Terms
             </ThemedText>
             {' · '}
-            <ThemedText type="caption" style={{ color: theme.tint }} onPress={() => router.push('/privacy')}>
+            <ThemedText type="caption" style={[styles.link, { color: theme.text }]} onPress={() => router.push('/privacy')}>
               Privacy
             </ThemedText>
           </ThemedText>
@@ -108,12 +108,15 @@ export default function TrialScreen() {
             return (
               <View key={step.title} style={styles.step}>
                 <View style={styles.rail}>
+                  {/* Done steps are solid white; upcoming ones are outlined. */}
                   <View
                     style={[
                       styles.dot,
-                      { backgroundColor: step.done ? Brand.positive : theme.tint },
+                      step.done
+                        ? { backgroundColor: theme.text }
+                        : { backgroundColor: theme.backgroundElement, borderColor: theme.separator },
                     ]}>
-                    <Icon name={step.icon} size={16} color="#FFFFFF" />
+                    <Icon name={step.icon} size={16} color={step.done ? theme.background : theme.text} />
                   </View>
                   {!last ? <View style={[styles.line, { backgroundColor: theme.separator }]} /> : null}
                 </View>
@@ -146,11 +149,20 @@ const styles = StyleSheet.create({
   timeline: { paddingHorizontal: Spacing.one },
   step: { flexDirection: 'row', gap: Spacing.three },
   rail: { alignItems: 'center', width: DOT },
-  dot: { width: DOT, height: DOT, borderRadius: DOT / 2, alignItems: 'center', justifyContent: 'center' },
+  dot: {
+    width: DOT,
+    height: DOT,
+    borderRadius: DOT / 2,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   line: { width: 3, flex: 1, borderRadius: 2, marginVertical: Spacing.one },
   stepText: { flex: 1, gap: Spacing.half, paddingTop: Spacing.one },
   stepGap: { paddingBottom: Spacing.four },
   offer: { borderRadius: Radius.card, padding: Spacing.four, gap: Spacing.three },
   noPayment: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.one },
   center: { textAlign: 'center' },
+  link: { fontWeight: 600, textDecorationLine: 'underline' },
 });
